@@ -1,164 +1,133 @@
 ---
 title: 'Bernstein–von Mises: Bridging Bayesian and Frequentist Worlds'
-description: "How the Bernstein–von Mises theorem links Bayesian posteriors and frequentist confidence intervals in large samples, with a worked Normal–Normal example in R."
+description: "How the Bernstein–von Mises theorem links Bayesian posteriors and frequentist confidence intervals in large samples, why priors still matter in small samples such as clinical trials, with worked examples in R."
 author: "Maciej Nasinski"
 date: "2024-12-08"
 categories: [statistics]
 image: main.jpg
+filters:
+  - webr
 ---
 
-TL;DR [Bernstein–von Mises Theorem](https://en.wikipedia.org/wiki/Bernstein%E2%80%93von_Mises_theorem): Under certain regularity conditions and large sample sizes, the Bayesian posterior for a parameter converges to a normal distribution centered at the Maximum Likelihood Estimator (MLE) with variance given by the inverse Fisher information.  
-**Bayesian ≈ Frequentist As $n \to \infty$:** As the sample size grows, Bayesian credible sets behave like frequentist confidence intervals, and posterior means (or modes) line up with the MLE.  
-**Same Likelihood, Different Perspectives:** Although Bayesian and frequentist methods start from different philosophies, if they assume the same model (thus the same likelihood), their large-sample results converge to the same distributional conclusions.  
-**Conditions on the Prior:** The theorem requires a prior that is positive and continuous at the true parameter. It doesn’t need to be "uninformative,” just non-degenerate around the truth.
+TL;DR: In large samples, the [Bernstein–von Mises theorem](https://en.wikipedia.org/wiki/Bernstein%E2%80%93von_Mises_theorem) says the Bayesian posterior is approximately normal around the maximum likelihood estimate (MLE). Its spread is set by the likelihood, not the prior. This is why Bayesian credible intervals and frequentist confidence intervals often agree for large samples from the same model. With little data, the prior can still matter.
 
 ## Bernstein–von Mises: Bridging Bayesian and Frequentist Worlds
 
-The **Bernstein–von Mises theorem** is a foundational result in asymptotic statistics, showing a remarkable convergence between Bayesian posterior distributions and frequentist sampling distributions in large samples. It states that if the model is well-specified and certain regularity conditions hold, the Bayesian posterior distribution for a parameter $\theta$ becomes asymptotically normal, centered at the MLE $\widehat{\theta}_n$ with covariance given by the inverse Fisher information.
+Frequentists use the MLE $\widehat{\theta}_n$ and its sampling distribution. Bayesians combine a prior with the likelihood to get a posterior distribution. Under regularity conditions, the **Bernstein–von Mises theorem** says that as the sample size $n$ grows, the prior has less influence on that posterior. For a parameter $\theta$, the posterior is approximately
 
-**Intuition:**  
-- Frequentists use the MLE and its asymptotic distribution to make interval estimates.  
-- Bayesians start with a prior and update with the likelihood to form a posterior.  
-- As sample size $n \to \infty$, the prior’s influence fades and the posterior concentrates around the true parameter, looking indistinguishable from the normal distribution that frequentists derive.
+$$
+N\left(\widehat{\theta}_n,\; I_n(\theta_0)^{-1}\right),
+$$
 
-**What Does This Mean Practically?**  
-In large samples, Bayesian credible intervals at a credibility level $\alpha$ closely approximate frequentist confidence intervals at level $\alpha.$ The posterior mean or mode is essentially the MLE, and the posterior spread matches the frequentist asymptotic variance.
+Here, $I_n$ is the total Fisher information in the sample, evaluated at the true parameter $\theta_0$. The approximation means that a Bayesian credible interval and a frequentist confidence interval of the same level will often be close. It does not mean they have the same interpretation: a credible interval gives a probability statement about the parameter under the model and prior, while confidence-interval coverage describes the long-run performance of the procedure.
 
+## Conditions
 
-## Conditions on the Prior
+**The prior.** The theorem does not require a flat or "uninformative" prior. In the usual regular setting, the prior must assign positive, continuous density near the true parameter; a prior that rules out the true value cannot satisfy this condition.
 
-The theorem does not demand a "flat” or "uninformative” prior. Instead, it requires that the prior assigns positive probability in a neighborhood of the true parameter and is continuous there. Essentially, the prior cannot exclude the truth or be degenerate at a single point. Under such conditions, the data dominate the inference as $n$ grows.
+**The likelihood.** The comparison assumes both analyses use the same probability model for the data. If they use different likelihoods, the theorem does not explain any agreement between their results.
 
+## What if the Prior Is Uninformative?
 
-## Using the Same Likelihood
-
-To compare Bayesian and frequentist methods, it’s crucial that both are analyzing the same probability model for the data. That means they rely on **the same likelihood function**. If the Bayesian model and the frequentist model have the same parametric form (e.g., normal, Poisson), the Bernstein–von Mises theorem ensures they produce similar asymptotic results.
-
-If the Bayesian and frequentist analysts assume different models or likelihoods, the comparison no longer holds. The theorem’s elegance lies in showing that, given the same underlying statistical model, Bayesian and frequentist conclusions converge as data become available in large quantities.
-
-## What if the Prior is Uninformative?
-
-While the theorem doesn’t require an uninformative (or "flat”) prior, consider what happens when you choose one. An uninformative prior spreads mass broadly over the parameter space, exerting minimal influence on the posterior.
-
-### Even for Smaller Samples
-
-If the prior places effectively negligible weight in any particular direction, the likelihood instantly takes center stage. Without strong prior pull, the posterior distribution immediately begins to resemble what a frequentist would derive from the likelihood alone.
-
-### Rapid Alignment with the MLE
-
-Because the posterior is then mostly shaped by the observed data, the posterior mean or mode quickly aligns with the MLE. The variance of the posterior also matches the inverse Fisher information approximation sooner, not requiring as large a sample size to achieve near-equivalence.
-
-### Practical Implication
-
-While the Bernstein–von Mises theorem is an asymptotic result (officially "kicks in” at large n), a truly uninformative prior can make Bayesian and frequentist results nearly indistinguishable even at moderate sample sizes. In other words, when you start from a very weak prior, the Bayesian updates mimic frequentist inference closely from the start, making the large-sample approximation effectively valid earlier.
-
-Below is a self-contained section that you can integrate into your blog post:
-
-Below is a more accessible version of the example section, preserving the equations but using simpler explanations that a non-technical reader might find more intuitive.
-
+There is no single prior that is uninformative for every problem. In the normal-mean example below, as the prior variance grows without bound, the posterior approaches $N(\overline{x}, \sigma^2/n)$, the same distribution used to form the frequentist interval. A flat (improper) prior gives that result exactly. This match is a feature of this model, not a general small-sample result. For example, with a binomial rate near 0, a uniform prior and Jeffreys prior can give different intervals even when both are described as weak priors.
 
 ## Example: Normal Data with a Normal Prior
 
-Imagine you have a set of measurements $X_1, \ldots, X_n$ that you believe are generated from a normal (bell-shaped) distribution with a known variance $\sigma^2$. Your goal is to estimate the true average value $\mu$.
+Suppose measurements $X_1,\ldots,X_n$ are independent draws from a normal distribution with unknown mean $\mu$ and known variance $\sigma^2$. We want to estimate $\mu$.
 
 ### Frequentist Approach: Using the MLE
 
-**What is the likelihood?**  
-The likelihood tells you how plausible the observed data are for a given guess of $\mu$. For normal data:
+For a proposed value of $\mu$, the likelihood is
 
 $$
 L(\mu; x_1,\ldots,x_n) = \prod_{i=1}^n \frac{1}{\sqrt{2\pi}\,\sigma}\exp\left(-\frac{(x_i - \mu)^2}{2\sigma^2}\right).
 $$
 
-This formula might look complicated, but it basically measures how well your guess of $\mu$ explains the data $(x_1,\ldots,x_n)$.
+The likelihood is maximised at the sample mean:
 
-**Finding the MLE:**
-
-- If you do a bit of math you find that the choice of $\mu$ that makes the likelihood largest is simply the average of your observations:
 $$
-\widehat{\mu}_n = \overline{x} = \frac{\sum_{i=1}^n x_i}{n}.
+\widehat{\mu}_n = \overline{x} = \frac{\sum_{i=1}^n x_i}{n},
 $$
 
-In other words, the best guess (MLE) of the true mean is just the sample mean.
-
-**As the sample size grows:**
-
-- With more data, the MLE $\widehat{\mu}_n$ not only stays as the sample average, but we also know from standard statistical results that $\widehat{\mu}_n$ becomes more precise. In fact, as $n$ gets large, the distribution of $\widehat{\mu}_n$ around the true mean $\mu_0$ looks more and more like a normal distribution with a very small variance $\sigma^2/n$.
-
-This means:  
-- More data = more certainty.  
-- Eventually, the frequentist confidence intervals around $\widehat{\mu}_n$ become very tight.  
+The sample mean has sampling distribution $N(\mu_0,\sigma^2/n)$, where $\mu_0$ is the true mean. A frequentist confidence interval is centred on $\overline{x}$, with width determined by $\sigma/\sqrt{n}$.
 
 ### Bayesian Approach: Using a Normal Prior
 
-**What’s a prior?**  
-In Bayesian statistics, you start with a prior belief about $\mu$. A normal prior:
-$$
-\mu \sim N(m_0, s_0^2)
-$$
-means you initially think $\mu$ is around some value $m_0$, but you’re not sure how close it must be. The number $s_0^2$ is how uncertain you are before seeing data. A very large $s_0^2$ means you have almost no initial idea where $\mu$ might lie a very "uninformative” prior.
+Suppose the prior is $\mu \sim N(m_0, s_0^2)$: it is centred at $m_0$, and $s_0^2$ describes the prior uncertainty. After observing the data, conjugacy gives a normal posterior:
 
-**Combining Prior and Data: The Posterior**
-
-When you see data $x_1,\ldots,x_n$, you update your belief:
 $$
 \mu \mid x_1,\ldots,x_n \sim N(m_n, s_n^2),
 $$
-where:
+
+where
+
 $$
 \frac{1}{s_n^2} = \frac{1}{s_0^2} + \frac{n}{\sigma^2}, \quad\text{and}\quad
 m_n = \frac{\frac{m_0}{s_0^2} + \frac{n\overline{x}}{\sigma^2}}{\frac{1}{s_0^2} + \frac{n}{\sigma^2}}.
 $$
 
-You don’t need to memorize these formulas. Just know that:
+The posterior mean $m_n$ is a weighted average of the prior mean $m_0$ and the sample mean $\overline{x}$. Their weights are their precisions: $1/s_0^2$ for the prior and $n/\sigma^2$ for the data. The posterior precision is the sum of those two quantities.
 
-- The posterior mean $m_n$ is a compromise between your initial guess $m_0$ and the sample mean $\overline{x}$.
-- The posterior variance $s_n^2$ shows how uncertain you are after seeing the data.
+### What the Example Shows
 
-### What Happens with an Uninformative Prior?
+The formulas show two ways the data can outweigh the prior. As $n$ grows, the data precision $n/\sigma^2$ increases; this is the large-sample behaviour described by Bernstein–von Mises. Alternatively, in this specific model, a very large prior variance $s_0^2$ makes the prior precision nearly zero. In either case, $m_n$ approaches $\overline{x}$ and $s_n^2$ approaches $\sigma^2/n$.
 
-If $s_0^2$ (your initial uncertainty) is very large, you’re basically saying "$\mu$ could be anywhere":
+## When n Is Small: Where the Prior Earns Its Keep
 
-- The data dominate your posterior.  
-- The posterior mean $m_n$ ends up being almost exactly the sample mean $\overline{x}$.  
-- The posterior variance $s_n^2$ becomes about $\sigma^2/n$, just like the frequentist result for the MLE.  
+Bernstein–von Mises is a large-sample result. With few patients, few observed events, or a response rate near 0 or 1, the posterior may be skewed rather than normal, and the prior can still affect the answer. Small samples are common in drug development, including rare-disease trials, paediatric studies that use adult data, trials with historical controls, and Phase I dose-finding designs such as CRM or BOIN.
 
-This means that if your prior is uninformative, the Bayesian solution and the frequentist solution look nearly identical, even if you don’t have a huge amount of data.
+A prior does not create information; it makes assumptions about outside information explicit. When a trial borrows from earlier studies, report the prior's effective sample size. For a Beta($a$, $b$) prior, $a+b$ is a rough measure, not an exact count of equivalent patients. Also show how results change under other priors, consider a **robust mixture prior** that reduces borrowing when current and historical results disagree, and use simulations to check the design's false-positive rate and power.
 
-### Connection to Bernstein–von Mises
+The **design prior** is used in simulations to represent possible true treatment effects. It is separate from the **analysis prior**, which is prespecified and used to analyse the trial data. Design simulations should include assumptions both favourable and unfavourable to the treatment. An analysis prior is often weakly informative; if it borrows information from other studies, the choice and amount of borrowing need justification. FDA's 2026 draft guidance discusses such informative analysis priors particularly for paediatric and rare-disease trials, and recommends examining their influence against a minimally informative prior.
 
-The Bernstein–von Mises theorem says that as you get more and more data, any reasonable Bayesian method will give results that look like the frequentist MLE solution. But if your prior is already uninformative, you start seeing this similarity right away.
+### Example: 3 Responders in 10 Patients
 
-- **Few data but uninformative prior?** Already looks frequentist.  
-- **Lots of data?** Definitely looks frequentist.
+For illustration, take a historical response rate of 20% and represent it with a Beta(4, 16) prior. Its effective sample size is 20. This is a hypothetical prior, not an estimate from a particular trial. We compare four analyses: the Clopper–Pearson confidence interval, a flat Beta(1, 1) prior, the Beta(4, 16) prior, and a robust mixture that assigns 80% initial weight to Beta(4, 16) and 20% to Beta(1, 1). Each Beta component updates in closed form (see [Conjugate Priors](../conjugate/index.qmd)); the mixture also updates the component weights according to how well each prior predicted the observed data.
 
-In other words, the uninformative prior makes the Bayesian answer line up with the MLE much sooner, often after just a moderate number of observations.
+```{webr-r}
+#| autorun: true
+compare_priors <- function(x, n) {
+  post <- function(w, a, b) {
+    w <- w * exp(lbeta(a + x, b + n - x) - lbeta(a, b))
+    w <- w / sum(w)
+    cdf <- function(q) sum(w * pbeta(q, a + x, b + n - x))
+    q <- function(p) uniroot(function(t) cdf(t) - p, c(0, 1), tol = 1e-10)$root
+    c(sum(w * (a + x) / (a + b + n)), q(0.025), q(0.975), w[1])
+  }
+  out <- rbind(
+    "Clopper-Pearson"        = c(x / n, binom.test(x, n)$conf.int, NA),
+    "Flat Beta(1,1)"         = c(post(1, 1, 1)[1:3], NA),
+    "Informative Beta(4,16)" = c(post(1, 4, 16)[1:3], NA),
+    "Robust mixture"         = post(c(0.8, 0.2), c(4, 1), c(16, 1))
+  )
+  colnames(out) <- c("estimate", "lower_95", "upper_95", "weight_on_history")
+  round(out, 3)
+}
 
-### Bottom Line
+compare_priors(x = 3, n = 10)  # data agree with history
+compare_priors(x = 8, n = 10)  # data conflict with history
+```
 
-This example shows:
+With 3 responders, the result is in line with the historical 20% rate, so the informative prior narrows the interval. With 8 responders, the new result conflicts with history. The informative prior alone pulls the estimate down to 40%, while the robust mixture reduces the historical component's weight from 80% to under 5% and gives an estimate closer to the data. The flat-prior interval also differs from Clopper–Pearson: in a sample of 10, the choice of method matters.
 
-- The MLE estimate of $\mu$ is the sample average.   
-- With an uninformative prior, the Bayesian posterior mean and intervals match the frequentist MLE and its confidence intervals, even at smaller sample sizes.  
-- As the sample size grows large, the Bernstein–von Mises theorem guarantees these approaches converge anyway, but the uninformative prior gets you there faster.  
+## References
 
-## Relevance and References
-
-This result is not just an academic curiosity. It underpins why, in practice, many Bayesian and frequentist results are similar when the sample size is large. It’s often cited to reassure users that Bayesian inference, with a sufficiently benign prior, yields inference that is "frequentist-valid” in big-data limits.
-
-**Key References:**  
 - Van der Vaart, A. W. (1998). *Asymptotic Statistics.* Cambridge University Press.  
 - Lehmann, E. L. & Casella, G. (1998). *Theory of Point Estimation* (2nd ed.). Springer.  
 - Ghosh, J. K., Delampady, M., & Samanta, T. (2006). *An Introduction to Bayesian Analysis: Theory and Methods.* Springer.  
 - Edwards, A.W.F. (1992). Likelihood. Baltimore: Johns Hopkins University Press.
+- Schmidli, H., Gsteiger, S., Roychoudhury, S., O'Hagan, A., Spiegelhalter, D., & Neuenschwander, B. (2014). Robust meta-analytic-predictive priors in clinical trials with historical control information. *Biometrics*, 70(4), 1023–1032.
+- Morita, S., Thall, P. F., & Müller, P. (2008). Determining the effective sample size of a parametric prior. *Biometrics*, 64(2), 595–602.
+- O'Quigley, J., Pepe, M., & Fisher, L. (1990). Continual reassessment method: a practical design for phase 1 clinical trials in cancer. *Biometrics*, 46(1), 33–48.
+- Liu, S., & Yuan, Y. (2015). Bayesian optimal interval designs for phase I clinical trials. *Journal of the Royal Statistical Society: Series C*, 64(3), 507–523.
+- ICH E11A (2024). *Pediatric Extrapolation*. International Council for Harmonisation.
+- [FDA (2026). *Use of Bayesian Methodology in Clinical Trials of Drug and Biological Products*. Draft guidance for industry.](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/use-bayesian-methodology-clinical-trials-drug-and-biological-products)
 - [Wikipedia Bernstein von Mises theorem](https://en.wikipedia.org/wiki/Bernstein%E2%80%93von_Mises_theorem)
-
-These texts detail the conditions, proofs, and implications of the Bernstein–von Mises theorem and provide grounding for understanding the asymptotic equivalence of Bayesian and frequentist inference.
 
 
 ## Conclusion
 
-The Bernstein–von Mises theorem shows that, as sample size grows large, Bayesian posterior distributions with mild prior conditions approximate the same normal distributions used in frequentist asymptotic theory. The match occurs only if Bayesian and frequentist approaches share the same likelihood model. This theoretical bridge provides a comforting reassurance: in large samples, "Bayesian credible sets” effectively become "frequentist confidence sets,” harmonizing the two seemingly different statistical philosophies.
+Bernstein–von Mises explains why Bayesian and frequentist analyses so often agree in large samples: with the same likelihood and a prior that does not exclude the truth, credible intervals become confidence intervals. In small samples, such as rare-disease or early-phase clinical trials, that guarantee does not apply. The prior remains part of the answer, and Bayesian methods are most useful when it carries well-justified outside information.
 
 ## Related posts
 

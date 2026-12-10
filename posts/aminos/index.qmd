@@ -329,6 +329,7 @@ The knapsack analysis and the modular arithmetic proof both rule out the tested 
 
 ## Related posts
 
+- [The Rule of Three: What Zero Events Really Tell Us](../rule-of-three/index.qmd)
 - [Curse of Dimensionality: Lessons from the U.S. Air Force Cockpit Design](../cursedim/index.qmd)
 - [England and Her Soldiers (1859): The Book That Made Statistics Visual](../nightingale/index.qmd)
 - [WebAssembly for Data Science: webR, Pyodide and Shinylive in the Browser](../webassembly/index.qmd)
