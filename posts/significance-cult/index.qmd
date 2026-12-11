@@ -11,7 +11,7 @@ filters:
 
 TL;DR: A p-value tells you how clearly an effect stands out from sampling noise. It does not tell you how large or how important the effect is. Stephen Ziliak and Deirdre McCloskey argue that many sciences treat "p < 0.05" as if it answered the second question. Their sharpest example is a drug: in a published Vioxx trial, five heart attacks against one was reported as "not significant", and the size of that difference was set aside.
 
-Thanks to my colleague Niels P. for sharing the paper.
+Thanks to my colleague Nils P. from Safety  Department for sharing the paper.
 
 ## The paper
 
@@ -45,9 +45,9 @@ Change the numbers below and see how the $t$ ratio and the intervals respond. Th
 ```{webr-r}
 #| autorun: true
 pills <- data.frame(
-  pill = c("Oomph", "Oomph (noisier)", "Precision"),
-  effect = c(20, 20, 5),
-  se = c(10, 14, 0.5)
+    pill = c("Oomph", "Oomph (noisier)", "Precision"),
+    effect = c(20, 20, 5),
+    se = c(10, 14, 0.5)
 )
 pills$t <- pills$effect / pills$se
 pills$p <- 2 * pnorm(-abs(pills$t))
@@ -57,9 +57,16 @@ print(transform(pills, t = round(t, 2), p = signif(p, 2)), row.names = FALSE)
 
 y <- rev(seq_len(nrow(pills)))
 par(mar = c(4, 8, 1, 1))
-plot(pills$effect, y, xlim = range(0, pills$lower95, pills$upper95),
-     ylim = c(0.5, nrow(pills) + 0.5), pch = 19, yaxt = "n",
-     xlab = "Weight loss (lb)", ylab = "")
+plot(
+    pills$effect,
+    y,
+    xlim = range(0, pills$lower95, pills$upper95),
+    ylim = c(0.5, nrow(pills) + 0.5),
+    pch = 19,
+    yaxt = "n",
+    xlab = "Weight loss (lb)",
+    ylab = ""
+)
 segments(pills$lower95, y, pills$upper95, y, lwd = 2)
 axis(2, at = y, labels = pills$pill, las = 1, cex.axis = 0.8)
 abline(v = 0, lty = 2, col = "grey50")
@@ -95,28 +102,38 @@ The article states that the Fisher exact test was used and that all tests were a
 
 ```{webr-r}
 #| autorun: true
-compare_arms <- function(events_vioxx, events_naproxen,
-                         n_vioxx = 2785, n_naproxen = 2772) {
-  tab <- matrix(c(events_vioxx, n_vioxx - events_vioxx,
-                  events_naproxen, n_naproxen - events_naproxen),
-                nrow = 2, dimnames = list(c("event", "no event"),
-                                          c("Vioxx", "naproxen")))
-  ft <- fisher.test(tab)
-  data.frame(
-    vioxx = events_vioxx,
-    naproxen = events_naproxen,
-    risk_vioxx_pct = round(100 * events_vioxx / n_vioxx, 3),
-    risk_naproxen_pct = round(100 * events_naproxen / n_naproxen, 3),
-    odds_ratio = round(unname(ft$estimate), 1),
-    ci_lower = round(ft$conf.int[1], 2),
-    ci_upper = round(ft$conf.int[2], 1),
-    p_value = round(ft$p.value, 3)
-  )
+compare_arms <- function(
+    events_vioxx,
+    events_naproxen,
+    n_vioxx = 2785,
+    n_naproxen = 2772
+) {
+    tab <- matrix(
+        c(
+            events_vioxx,
+            n_vioxx - events_vioxx,
+            events_naproxen,
+            n_naproxen - events_naproxen
+        ),
+        nrow = 2,
+        dimnames = list(c("event", "no event"), c("Vioxx", "naproxen"))
+    )
+    ft <- fisher.test(tab)
+    data.frame(
+        vioxx = events_vioxx,
+        naproxen = events_naproxen,
+        risk_vioxx_pct = round(100 * events_vioxx / n_vioxx, 3),
+        risk_naproxen_pct = round(100 * events_naproxen / n_naproxen, 3),
+        odds_ratio = round(unname(ft$estimate), 1),
+        ci_lower = round(ft$conf.int[1], 2),
+        ci_upper = round(ft$conf.int[2], 1),
+        p_value = round(ft$p.value, 3)
+    )
 }
 
 rbind(
-  compare_arms(5, 1),  # as published
-  compare_arms(8, 1)   # with the three reported missing cases
+    compare_arms(5, 1), # as published
+    compare_arms(8, 1) # with the three reported missing cases
 )
 ```
 
