@@ -65,7 +65,7 @@ axis(2, at = y, labels = pills$pill, las = 1, cex.axis = 0.8)
 abline(v = 0, lty = 2, col = "grey50")
 ```
 
-With 95% intervals the noisier Oomph includes zero, which is what makes it "not significant". It also includes losses of 40 lb and more. The interval is wide because the evidence is weaker, not because the pill does less. Which pill to choose depends on how much weight your mother wants to lose and on what a failure costs her. This is a decision with costs and benefits, and the p-value is only one input.
+The noisier Oomph is "not significant" because its effect is only 1.43 standard errors from zero, below the 1.96 cut-off. Its 95% interval therefore crosses zero, which is the same fact shown on the plot. The interval also includes losses of 40 lb and more. The interval is wide because the evidence is weaker, not because the pill does less. Which pill to choose depends on how much weight your mother wants to lose and on what a failure costs her. This is a decision with costs and benefits, and the p-value is only one input.
 
 The authors call the habit of ranking results by precision alone the "sizeless stare". It is the same mistake as reading "not significant" as "no effect".
 

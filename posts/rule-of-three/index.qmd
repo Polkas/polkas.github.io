@@ -1,6 +1,6 @@
 ---
 title: "The Rule of Three: What Zero Events Really Tell Us"
-description: "From Darwin's proportions and Pearson's three sigma to the 3/n rule: an interactive R guide to uncertainty when no events are observed."
+description: "A drug-safety guideline puts a number on zero observed events. An interactive R guide to where the 3/n rule comes from and when it applies."
 author: "Maciej Nasinski"
 date: "2026-12-10"
 categories: [statistics, rprogramming]
@@ -26,13 +26,7 @@ format:
 
 ## TL;DR
 
-If an event is observed **zero times in $n$ independent, representative trials with a common event probability**, the rule of three gives an approximate **one-sided 95% upper confidence bound** for that probability: $3/n$. Zero observations do not prove zero risk. The rule is a shortcut for a binomial calculation, not a guarantee, and its assumptions matter.
-
-If one or more events are observed, use the actual event count in a binomial confidence interval instead of $3/n$.
-
-The name has also been used for two older ideas: solving proportions and comparing a result with three standard deviations. The zero-event rule is different. The sections below distinguish the three meanings, derive the $3/n$ bound, and state its assumptions.
-
-![Zero observations leave room for uncertainty.](main.png){fig-alt="3/n in black on a white background." fig-align="center" width="85%"}
+When an event occurs zero times in $n$ independent, comparable observations, $3/n$ is a quick approximation to the **one-sided 95% upper confidence limit** for its probability. Zero observed events do not mean zero risk: with 0 events among 100 patients followed for a year, the upper limit is about 3%. The shortcut assumes a fixed sample and reliable event detection; if events occur, use a binomial interval for the observed count.
 
 ## One Name, Three Different Ideas
 
@@ -45,6 +39,20 @@ The [historical note in Wikipedia's rule-of-three article](https://en.wikipedia.
 | **Zero events: the $3/n$ rule** | After no events in $n$ trials, how large could the event probability still be? | With zero events in 100 trials, the approximate one-sided 95% upper bound is 3%. |
 
 These are not three steps in one calculation. In particular, Pearson's $3\sigma$ threshold is **not** the $3/n$ rule. The 0.27% figure assumes a normal reference distribution and counts both tails; it is not a universal definition of significance.
+
+## The Rule in a Drug Guideline
+
+Suppose 100 patients take a new drug for a full year and none has a serious adverse drug event. The observed rate is 0%. But what one-year risk could those data still be consistent with?
+
+The [ICH E1 guideline](https://database.ich.org/sites/default/files/E1_Guideline.pdf), which covers long-term treatments for non-life-threatening conditions, says that in this situation 100 patients can provide reasonable assurance that the one-year incidence is no greater than 3%. E1 doesn't name the rule of three or specify a confidence level. But its 3% figure matches the shortcut: $3/100 = 3\%$. The exact one-sided 95% upper confidence limit is 2.95% under the binomial model.
+
+Why not use the roughly 1,500 patients E1 anticipates in the overall safety database? That total includes patients treated for shorter periods. They count toward the safety database, but they don't all count toward a one-year risk estimate by this shortcut.
+
+**The shortcut:** If you observe zero events in $n$ independent, comparable observations with a common event probability, $3/n$ approximates the one-sided 95% upper confidence limit. If you observe even one event, use the actual count in a binomial interval instead.
+
+![Zero observations leave room for uncertainty.](main.png){fig-alt="3/n in black on a white background." fig-align="center" width="85%"}
+
+**Technical details from here.** The next sections show where the 3 comes from, how to calculate the exact limit in R, and when the shortcut doesn't apply.
 
 ## Zero Events Are Not Zero Risk
 
@@ -345,6 +353,7 @@ In the [Kasa Romana lottery analysis](../aminos/index.qmd), the event was an obs
 - Steve Simon, [*Confidence interval with zero events*](https://web.archive.org/web/20220818155856/http://www.pmean.com/01/zeroevents.html), archived version of the 2010 update.
 - Eypasch et al. (1995), [*Probability of adverse events that have not yet occurred*](https://pmc.ncbi.nlm.nih.gov/articles/PMC2550668/).
 - Hanley and Lippman-Hand (1983), [*If nothing goes wrong, is everything all right? Interpreting zero numerators*](https://pubmed.ncbi.nlm.nih.gov/6827763/).
+- ICH (1994), [*E1: The Extent of Population Exposure to Assess Clinical Safety for Drugs Intended for Long-Term Treatment of Non-Life-Threatening Conditions*](https://database.ich.org/sites/default/files/E1_Guideline.pdf).
 - [R documentation for `binom.test()`](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/binom.test.html).
 
 ## Related posts
