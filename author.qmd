@@ -12,6 +12,9 @@ about:
     - icon: github
       text: GitHub
       href: https://github.com/polkas
+    - icon: envelope
+      text: Email
+      href: mailto:nasinski.maciej@gmail.com
 format:
   html:
     toc: false
