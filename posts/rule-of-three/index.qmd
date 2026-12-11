@@ -46,34 +46,6 @@ The [historical note in Wikipedia's rule-of-three article](https://en.wikipedia.
 
 These are not three steps in one calculation. In particular, Pearson's $3\sigma$ threshold is **not** the $3/n$ rule. The 0.27% figure assumes a normal reference distribution and counts both tails; it is not a universal definition of significance.
 
-The examples use **webR**, so you can run them in the browser without installing R. The calculations use base R; webR loads [**gt**](https://gt.rstudio.com/) to format the results as tables. The first run may take a little while to load.
-
-```{webr-r}
-#| output: asis
-#| out-width: "100%"
-examples <- data.frame(
-    Meaning = c(
-        "Proportion: x",
-        "Three sigma: two-sided tail",
-        "Zero events: upper bound"
-    ),
-    Result = c(
-        sprintf("%.1f", 3 * 9 / 6),
-        sprintf("%.2f%%", 100 * 2 * pnorm(-3)),
-        sprintf("%.1f%%", 100 * 3 / 100)
-    )
-)
-
-table <- gt::gt(examples) |>
-    gt::tab_header(title = "Three different calculations") |>
-    gt::tab_options(table.width = gt::pct(100))
-cat(gsub(
-    "> +<",
-    "><",
-    gsub("\n", " ", gt::as_raw_html(table, inline_css = FALSE))
-))
-```
-
 ## Zero Events Are Not Zero Risk
 
 Imagine testing 14 independent components and finding no failures. The observed failure proportion is $0/14 = 0$. That is the **sample estimate**, but another component could still fail. How surprising is this result under different possible failure probabilities?
@@ -122,43 +94,15 @@ cat(gsub(
 
 Changing the seed changes the simulation; it does not change the exact probabilities. The plot below shows the same idea for a range of assumed probabilities. With the default settings, its horizontal line marks a 5% chance of seeing zero events, and the vertical line marks the corresponding upper limit.
 
-```{webr-r}
-#| fig-cap: "A decreasing curve shows the probability of zero events; dashed lines mark the selected threshold and corresponding upper limit."
-#| fig-width: 7
-#| fig-height: 4.5
-#| out-width: "100%"
+## Why Not Just Report a Zero-to-Zero Interval?
 
-n <- 14L
-alpha <- 0.05
-upper <- 1 - alpha^(1 / n)
-candidate_p <- seq(0, min(1, 2 * upper), length.out = 501)
+One familiar approximate interval for a proportion is the **Wald interval**:
 
-plot(
-    100 * candidate_p,
-    100 * (1 - candidate_p)^n,
-    type = "l",
-    lwd = 3,
-    col = "#0072B2",
-    ylim = c(0, 100),
-    xlab = "Assumed event probability (%)",
-    ylab = "Probability of zero events (%)"
-)
-abline(h = 100 * alpha, lty = 2, lwd = 2, col = "#D55E00")
-abline(v = 100 * upper, lty = 3, lwd = 2, col = "#0072B2")
-points(100 * upper, 100 * alpha, pch = 19, col = "#D55E00")
-legend(
-    "topright",
-    legend = c(
-        "Probability of zero",
-        "5% threshold",
-        sprintf("Upper limit: %.1f%%", 100 * upper)
-    ),
-    col = c("#0072B2", "#D55E00", "#0072B2"),
-    lty = c(1, 2, 3),
-    lwd = c(3, 2, 2),
-    bty = "n"
-)
-```
+$$
+\widehat p \pm 1.96\sqrt{\frac{\widehat p(1-\widehat p)}{n}}.
+$$
+
+When $\widehat p=0$, this formula produces $[0,0]$. That is a failure of the normal approximation at the boundary, not evidence that the underlying probability is known to be zero. A zero count still leaves uncertainty; use a suitable binomial interval instead. The rule of three is a quick upper-bound approximation, not a way to repair the Wald formula.
 
 ## The Exact Upper Limit: Why Take a Root?
 
@@ -336,16 +280,6 @@ cat(gsub(
 ```
 
 The one-sided result starts at 0 because it reports only an upper limit; that does not make it the same as the two-sided interval. If you need a one-sided **lower** limit instead, use `alternative = "greater"`. All of these calculations still rely on the binomial assumptions described below; for clustered observations or unequal exposure times, another model may be needed.
-
-## Why Not Just Report a Zero-to-Zero Interval?
-
-One familiar approximate interval for a proportion is the **Wald interval**:
-
-$$
-\widehat p \pm 1.96\sqrt{\frac{\widehat p(1-\widehat p)}{n}}.
-$$
-
-When $\widehat p=0$, this formula produces $[0,0]$. That is a failure of the normal approximation at the boundary, not evidence that the underlying probability is known to be zero. A zero count still leaves uncertainty; use a suitable binomial interval instead. The rule of three is a quick upper-bound approximation, not a way to repair the Wald formula.
 
 ## The Confidence Level Changes the Multiplier
 

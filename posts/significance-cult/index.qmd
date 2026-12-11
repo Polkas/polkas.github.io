@@ -1,0 +1,162 @@
+---
+title: 'The Cult of Statistical Significance: Gosset, Fisher and the Vioxx Heart Attacks'
+description: "Ziliak and McCloskey argue that statistical significance is not scientific importance. A walk through their Oomph vs Precision example, the Gosset–Fisher history and the Vioxx trials, with interactive R examples."
+author: "Maciej Nasinski"
+date: "2026-12-12"
+categories: [p-value, statistics]
+image: main.png
+filters:
+  - webr
+---
+
+TL;DR: A p-value tells you how clearly an effect stands out from sampling noise. It does not tell you how large or how important the effect is. Stephen Ziliak and Deirdre McCloskey argue that many sciences treat "p < 0.05" as if it answered the second question. Their sharpest example is a drug: in a published Vioxx trial, five heart attacks against one was reported as "not significant", and the size of that difference was set aside.
+
+Thanks to my colleague Niels P. for sharing the paper.
+
+## The paper
+
+[*The Cult of Statistical Significance*](https://www.deirdremccloskey.com/docs/jsm.pdf) is a short paper presented at the Joint Statistical Meetings in 2009 (Section on Statistical Education). It summarises the authors' [book of the same name](https://www.press.umich.edu/186351/cult_of_statistical_significance) (2008). The claim is simple:
+
+> Fit is not the same thing as importance. Statistical significance is not the same thing as scientific importance or economic sense.
+
+The authors say this mistake appears in 8 or 9 of every 10 articles in leading journals, from economics to medicine. The paper is written as a polemic, and some of its numbers come from the authors' own surveys of journals. The core argument does not depend on those numbers, though. It can be checked with two small examples.
+
+## Oomph vs Precision
+
+Your mother wants to lose weight and asks you to pick one of two diet pills. Price and side effects are the same.
+
+- **Oomph**: average loss 20 lb, standard error 10 lb.
+- **Precision**: average loss 5 lb, standard error 0.5 lb.
+
+The signal-to-noise ratio, the $t$ statistic against a null of zero effect, is
+
+$$
+t = \frac{\text{observed effect} - \text{null effect}}{\text{standard error}},
+$$
+
+which gives $t = 20/10 = 2$ for Oomph and $t = 5/0.5 = 10$ for Precision. Precision has the far clearer signal. A reader who ranks results by $t$ or by p-value picks Precision.
+
+Your mother does not care about the clarity of the signal. She cares about the pounds. Taking one standard error either side, Oomph gives 10 to 30 lb and Precision gives 4.5 to 5.5 lb. In this range Oomph is better in every case.
+
+The authors then make Oomph noisier: standard error 14 lb, so $t = 1.43$ and $p \approx 0.15$. Oomph is now "not statistically significant" and would fail the usual 5% rule. It is still the pill most likely to help.
+
+Change the numbers below and see how the $t$ ratio and the intervals respond. The intervals are 95% intervals ($\pm 1.96$ standard errors), which are wider than the $\pm 1$ standard error ranges the paper uses.
+
+```{webr-r}
+#| autorun: true
+pills <- data.frame(
+  pill = c("Oomph", "Oomph (noisier)", "Precision"),
+  effect = c(20, 20, 5),
+  se = c(10, 14, 0.5)
+)
+pills$t <- pills$effect / pills$se
+pills$p <- 2 * pnorm(-abs(pills$t))
+pills$lower95 <- pills$effect - 1.96 * pills$se
+pills$upper95 <- pills$effect + 1.96 * pills$se
+print(transform(pills, t = round(t, 2), p = signif(p, 2)), row.names = FALSE)
+
+y <- rev(seq_len(nrow(pills)))
+par(mar = c(4, 8, 1, 1))
+plot(pills$effect, y, xlim = range(0, pills$lower95, pills$upper95),
+     ylim = c(0.5, nrow(pills) + 0.5), pch = 19, yaxt = "n",
+     xlab = "Weight loss (lb)", ylab = "")
+segments(pills$lower95, y, pills$upper95, y, lwd = 2)
+axis(2, at = y, labels = pills$pill, las = 1, cex.axis = 0.8)
+abline(v = 0, lty = 2, col = "grey50")
+```
+
+With 95% intervals the noisier Oomph includes zero, which is what makes it "not significant". It also includes losses of 40 lb and more. The interval is wide because the evidence is weaker, not because the pill does less. Which pill to choose depends on how much weight your mother wants to lose and on what a failure costs her. This is a decision with costs and benefits, and the p-value is only one input.
+
+The authors call the habit of ranking results by precision alone the "sizeless stare". It is the same mistake as reading "not significant" as "no effect".
+
+## Gosset, Fisher and the 5% rule
+
+The $t$ test was invented by William Sealy Gosset (1876–1937), who published as "Student" because his employer, the Guinness brewery in Dublin, did not want competitors to know it used statistics. Gosset worked with small samples of barley and hops, and every experiment cost the brewery money. In a 1905 letter to Karl Pearson he wrote:
+
+> ...in such work as ours the degree of certainty to be aimed at must depend on the pecuniary advantage to be gained by following the result of the experiment, compared with the increased cost of the new method, if any, and the cost of each experiment.
+
+For Gosset, the level of evidence needed depended on what was at stake. He called the errors that matter for such decisions "real error", and they include bias and design problems as well as sampling noise. In 1937 he wrote to Egon Pearson that a significant result at a single station "seems to me to be nearly valueless in itself".
+
+Ronald Fisher (1890–1962) took Gosset's work, built the tables of significance levels, and made 5% the convenient line in his widely used textbook *Statistical Methods for Research Workers* (1925). Ziliak and McCloskey argue that Fisher dropped Gosset's economic view of evidence, and that later textbooks and journals turned the 5% line into a rule. Fisher's own later writing was less rigid. In 1956 he wrote that no scientific worker has a fixed level of significance at which he rejects hypotheses year after year. The rule that spread through journals and textbooks was simpler than anything either man argued for.
+
+Gosset's view did not disappear. Egon Pearson credited Gosset's letters for the idea of comparing a hypothesis against an alternative, which Pearson and Jerzy Neyman developed into power and Type II error. Wald, Savage and later Bayesian decision theory continued the idea that inference should account for losses.
+
+## The Vioxx trials
+
+Vioxx (rofecoxib) was a Merck painkiller, approved in the United States in 1999 and withdrawn in 2004 after a trial showed an increased risk of heart attack and stroke. At its peak it brought in about $2.5 billion a year. Two trials compared it with naproxen, an older painkiller, and both are linked to disputes about missing heart attacks.
+
+### ADVANTAGE (Annals of Internal Medicine, 2003)
+
+This is the trial in Ziliak and McCloskey's paper. [Lisse et al. (2003)](https://pubmed.ncbi.nlm.nih.gov/14530224/) randomised 5,557 patients with osteoarthritis to Vioxx 25 mg daily or naproxen for 12 weeks. The primary endpoint was stopping treatment because of stomach side effects, and Vioxx did better there. On other adverse events the abstract reports that "no statistically significant difference was observed".
+
+According to newspaper reports (Alex Berenson, New York Times News Service, April 2005), the article described five heart attacks on Vioxx and one on naproxen, "a difference that did not reach statistical significance". The same reports said that three more Vioxx patients had heart attacks, including a 73-year-old woman who died, and that these were not counted in the published comparison. The lead author later said that Merck had written the report. Ziliak and McCloskey are careful here: "from what an outsider can infer" and "we do not know for sure". I keep that caution. The point for this post is the statistical one.
+
+The article states that the Fisher exact test was used and that all tests were at $\alpha = 0.05$. With about 2,780 patients per arm:
+
+```{webr-r}
+#| autorun: true
+compare_arms <- function(events_vioxx, events_naproxen,
+                         n_vioxx = 2785, n_naproxen = 2772) {
+  tab <- matrix(c(events_vioxx, n_vioxx - events_vioxx,
+                  events_naproxen, n_naproxen - events_naproxen),
+                nrow = 2, dimnames = list(c("event", "no event"),
+                                          c("Vioxx", "naproxen")))
+  ft <- fisher.test(tab)
+  data.frame(
+    vioxx = events_vioxx,
+    naproxen = events_naproxen,
+    risk_vioxx_pct = round(100 * events_vioxx / n_vioxx, 3),
+    risk_naproxen_pct = round(100 * events_naproxen / n_naproxen, 3),
+    odds_ratio = round(unname(ft$estimate), 1),
+    ci_lower = round(ft$conf.int[1], 2),
+    ci_upper = round(ft$conf.int[2], 1),
+    p_value = round(ft$p.value, 3)
+  )
+}
+
+rbind(
+  compare_arms(5, 1),  # as published
+  compare_arms(8, 1)   # with the three reported missing cases
+)
+```
+
+The arm sizes are approximate, because the abstract gives only the total. Changing them by a few patients does not change the conclusion.
+
+With five cases, $p \approx 0.22$ and the result is "not significant". With eight cases, $p \approx 0.04$ and it crosses the 5% line. Three patients move the result from "no difference" to "a finding".
+
+The estimate tells the story more clearly than the p-value does. In both versions Vioxx has five to eight times the odds of a heart attack. The confidence intervals are very wide, roughly 0.6 to 235 and 1.1 to 354, because one naproxen case is almost no information about the naproxen rate. With five cases the honest reading is "a large increase is possible and the trial is too small to rule it out". The published reading was closer to "no difference". With eight cases the evidence is only slightly stronger, yet the conclusion flips. A binary rule turns a small change in data into a large change in the conclusion.
+
+### VIGOR (New England Journal of Medicine, 2000)
+
+The better documented case is the larger VIGOR trial, about 8,000 patients with rheumatoid arthritis on Vioxx 50 mg or naproxen ([Bombardier et al. 2000](https://doi.org/10.1056/NEJM200011233432103)). VIGOR did report more heart attacks on Vioxx, a relative risk of about 4 to 5. Merck explained the gap as naproxen protecting the heart rather than Vioxx harming it.
+
+In 2005 the journal's editors published an [expression of concern](https://doi.org/10.1056/NEJMe058314). Three heart attacks on Vioxx were not in the article, although at least two authors knew about them months before publication. With them, the relative risk rose from about 4.25 to about 5. The editors wrote that the omission led to the "misleading conclusion" that the risk differed between patient subgroups. The authors replied that the three events happened after the prespecified cutoff date for cardiovascular data.
+
+In VIGOR the result was significant either way. The dispute was about the size of the risk and about who was at risk. That is the question Ziliak and McCloskey want asked first.
+
+## What to take from it
+
+- **Report the size.** An odds ratio of 5 with a wide interval says more than "p = 0.22".
+- **"Not significant" is not "no effect".** It often means the study was too small to tell. In drug safety, harms are rare and trials are usually powered for benefit, not harm, so this matters most where the stakes are highest.
+- **Decide with losses in mind.** Gosset's question, what the decision costs and what it gains, applies to a brewery and to a drug label. A heart attack and an upset stomach are not equal outcomes.
+- **Be careful with one paper's rhetoric.** The paper is deliberately one-sided, and some of its critics, such as Spanos (2008) and Hoover and Siegler (2008), argue that it overstates how often researchers confuse significance with importance. The statistical point about Vioxx does not depend on that debate.
+
+The [ASA statement on p-values](https://www.amstat.org/asa/files/pdfs/p-valuestatement.pdf) (2016) makes the same point in plainer language: a p-value does not measure the size of an effect or the importance of a result.
+
+## References
+
+- Ziliak, S. T. and McCloskey, D. N. (2009). [The Cult of Statistical Significance](https://www.deirdremccloskey.com/docs/jsm.pdf). *JSM Proceedings, Section on Statistical Education*, 2302–2316.
+- Ziliak, S. T. and McCloskey, D. N. (2008). [*The Cult of Statistical Significance: How the Standard Error Costs Us Jobs, Justice, and Lives*](https://www.press.umich.edu/186351/cult_of_statistical_significance). University of Michigan Press.
+- Lisse, J. R. et al. (2003). [Gastrointestinal tolerability and effectiveness of rofecoxib versus naproxen in the treatment of osteoarthritis: a randomized, controlled trial](https://pubmed.ncbi.nlm.nih.gov/14530224/). *Annals of Internal Medicine*, 139, 539–546.
+- Bombardier, C. et al. (2000). [Comparison of upper gastrointestinal toxicity of rofecoxib and naproxen in patients with rheumatoid arthritis](https://doi.org/10.1056/NEJM200011233432103). *New England Journal of Medicine*, 343, 1520–1528.
+- Curfman, G. D., Morrissey, S. and Drazen, J. M. (2005). [Expression of concern: Bombardier et al.](https://doi.org/10.1056/NEJMe058314). *New England Journal of Medicine*, 353, 2813–2814.
+- Pearson, E. S. (1939). "Student" as statistician. *Biometrika*, 30, 210–250.
+- Wasserstein, R. L. and Lazar, N. A. (2016). [The ASA statement on p-values: context, process, and purpose](https://www.amstat.org/asa/files/pdfs/p-valuestatement.pdf). *The American Statistician*, 70, 129–133.
+- Spanos, A. (2008). [Review of Stephen T. Ziliak and Deirdre N. McCloskey's *The Cult of Statistical Significance*](https://doi.org/10.23941/ejpe.v1i1.12). *Erasmus Journal for Philosophy and Economics*, 1(1), 154–164.
+- Hoover, K. D. and Siegler, M. V. (2008). [Sound and fury: McCloskey and significance testing in economics](https://doi.org/10.1080/13501780801913298). *Journal of Economic Methodology*, 15(1), 1–37.
+
+## Related posts
+
+- [Moving Beyond P-Values in Scientific Research: Insights from the ASA Statement and Frank Harrell](../pvalue/index.qmd)
+- [Bernstein–von Mises: Bridging Bayesian and Frequentist Worlds](../BvStheorem/index.qmd)
+- [The Rule of Three: What Zero Events Really Tell Us](../rule-of-three/index.qmd)
