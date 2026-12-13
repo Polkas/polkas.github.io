@@ -5,12 +5,13 @@ author: "Maciej Nasiński"
 categories: [quarto, machine-learning, text-to-speech]
 image: qwen3-tts-logo.png
 image-alt: "Qwen3-TTS logo."
-draft: true
 ---
 
-One of my first audio summaries kept talking for about 20 seconds after the text ran out. Another muddled the number 1,002. Generating speech for 32 posts was easy compared with checking that each recording said what it was supposed to.
+One of my first audio summaries kept talking for about 20 seconds after the text ran out. 
+Another muddled the number 1,002. Generating speech for 32 posts was easy compared with checking that each recording said what it was supposed to.
 
-Here's the finished 32-second clip from [Curse of Dimensionality](../../posts/cursedim/index.qmd). It starts with the full title so the summary makes sense even if you haven't read the post. The voice is synthetic.
+Here's the finished 32-second clip from [Curse of Dimensionality](../../posts/cursedim/index.qmd). 
+It starts with the full title so the summary makes sense even if you haven't read the post. The voice is synthetic.
 
 ```{=html}
 <audio controls preload="none" src="../../posts/cursedim/tldr.mp3" aria-label="Audio summary of Curse of Dimensionality">
@@ -24,24 +25,36 @@ Here's the finished 32-second clip from [Curse of Dimensionality](../../posts/cu
 2. **Generate locally.** I ran the [MLX conversion of Qwen3-TTS-12Hz-1.7B-CustomVoice](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-bf16) with [MLX Audio](https://github.com/Blaizzy/mlx-audio) on an Apple Silicon Mac. I used the model's built-in **Ryan** voice rather than cloning a voice.
 3. **Join and encode.** I generated the title separately, then the summary in short groups of sentences. I left a 0.7-second pause after the title and used FFmpeg to normalise the volume and export a 64 kbps mono MP3.
 
-The batch build skips clips when the spoken text and generation settings haven't changed. Quarto doesn't run the model: it just copies the finished files.
+The batch build skips clips when the spoken text and generation settings haven't changed. 
+Quarto doesn't run the model: it just copies the finished files.
 
 ## Catching mistakes with Whisper
 
-I transcribed the MP3s locally with [Whisper large-v3-turbo](https://huggingface.co/mlx-community/whisper-large-v3-turbo) and compared each transcript with the narrator's script. A low match score told me where to look, not necessarily what was wrong. Whisper might write `ggplot2` where the script says “G G plot two.” Missing numbers and extra sentences are a different matter.
+I transcribed the MP3s locally with [Whisper large-v3-turbo](https://huggingface.co/mlx-community/whisper-large-v3-turbo) and compared each transcript with the narrator's script. 
+A low match score told me where to look, not necessarily what was wrong. Whisper might write `ggplot2` where the script says “G G plot two.” Missing numbers and extra sentences are a different matter.
 
-Splitting the narration into shorter chunks got rid of the invented ending in the object-oriented programming post. For the lottery post, spelling out the number wasn't enough. Changing “the 1,002 sampled coupons” to “the sample of one thousand and two coupons” gave the model an easier phrase to say without changing the result.
+Splitting the narration into shorter chunks got rid of the invented ending in the object-oriented programming post. 
+For the lottery post, spelling out the number wasn't enough. 
+Changing “the 1,002 sampled coupons” to “the sample of one thousand and two coupons” gave the model an easier phrase to say without changing the result.
 
 ## Adding the player without adding a download on page load
 
-A Lua filter inserts a native audio player next to the written TL;DR only when the post has a `tldr.mp3`. The player uses `preload="none"`. That's a hint to the browser, so I checked the network requests: neither the homepage nor the cockpit post fetched an MP3 on initial load.
+A Lua filter inserts a native audio player next to the written TL;DR only when the post has a `tldr.mp3`. 
+The player uses `preload="none"`. 
+That's a hint to the browser, so I checked the network requests: neither the homepage nor the cockpit post fetched an MP3 on initial load.
 
-The 32 clips add about 10 MB to the deployed site, not to each reader's visit. The cockpit clip is about 260 kB if someone plays it. The written TL;DR stays in place, whether or not anyone listens.
+The 32 clips add about 10 MB to the deployed site, not to each reader's visit. 
+The cockpit clip is about 260 kB if someone plays it. The written TL;DR stays in place, whether or not anyone listens.
 
 ## Making it repeatable for new posts
 
-Doing this once for 32 posts is a project. Doing it again for every new post is the part I'd eventually skip. So I wrote the whole workflow down as a [custom Copilot agent](https://github.com/Polkas/polkas.github.io/blob/master/.github/agents/tldr-audio.agent.md) stored in the repository's `.github/agents` folder.
+Doing this once for 32 posts is a project. 
+Doing it again for every new post is the part I'd eventually skip. 
+So I wrote the whole workflow down as a [custom Copilot agent](https://github.com/Polkas/polkas.github.io/blob/master/.github/agents/tldr-audio.agent.md) stored in the repository's `.github/agents` folder.
 
-The agent file describes the steps above: extract the title and TL;DR, check the spoken script, generate one clip with the same model and voice, verify it with Whisper, render the post, and confirm the player appears once. It also says what not to do: don't edit the article for pronunciation, don't regenerate other posts' clips, don't switch to an online TTS service, and don't commit anything without asking.
+The agent file describes the steps above: extract the title and TL;DR, check the spoken script, generate one clip with the same model and voice, verify it with Whisper, render the post, and confirm the player appears once. 
+It also says what not to do: don't edit the article for pronunciation, don't regenerate other posts' clips, don't switch to an online TTS service, and don't commit anything without asking.
 
-Now a new post needs one request, such as "add the TL;DR audio for `copilot-fusion`," rather than me remembering the scripts and checks. It still runs on my Mac with the local model, and I still listen to anything the verifier flags. The [Lua filter](https://github.com/Polkas/polkas.github.io/blob/master/tldr-audio.lua) picks up the new `tldr.mp3` automatically.
+Now a new post needs one request, such as "add the TL;DR audio for `copilot-fusion`," rather than me remembering the scripts and checks. 
+It still runs on my Mac with the local model, and I still listen to anything the verifier flags. 
+The [Lua filter](https://github.com/Polkas/polkas.github.io/blob/master/tldr-audio.lua) picks up the new `tldr.mp3` automatically.
