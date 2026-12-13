@@ -52,7 +52,11 @@ Why not use the roughly 1,500 patients E1 anticipates in the overall safety data
 
 ![Zero observations leave room for uncertainty.](main.png){fig-alt="3/n in black on a white background." fig-align="center" width="85%"}
 
-**Technical details from here.** The next sections show where the 3 comes from, how to calculate the exact limit in R, and when the shortcut doesn't apply.
+::: {.callout-note}
+## Technical details from here
+
+The next sections show [where the 3 comes from](#where-does-the-3-come-from), [how to calculate the exact limit in R](#the-exact-upper-limit-why-take-a-root), and [when the shortcut doesn't apply](#when-the-rule-does-not-apply).
+:::
 
 ## Zero Events Are Not Zero Risk
 
