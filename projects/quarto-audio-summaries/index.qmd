@@ -37,3 +37,11 @@ Splitting the narration into shorter chunks got rid of the invented ending in th
 A Lua filter inserts a native audio player next to the written TL;DR only when the post has a `tldr.mp3`. The player uses `preload="none"`. That's a hint to the browser, so I checked the network requests: neither the homepage nor the cockpit post fetched an MP3 on initial load.
 
 The 32 clips add about 10 MB to the deployed site, not to each reader's visit. The cockpit clip is about 260 kB if someone plays it. The written TL;DR stays in place, whether or not anyone listens.
+
+## Making it repeatable for new posts
+
+Doing this once for 32 posts is a project. Doing it again for every new post is the part I'd eventually skip. So I wrote the whole workflow down as a [custom Copilot agent](https://github.com/Polkas/polkas.github.io/blob/master/.github/agents/tldr-audio.agent.md) stored in the repository's `.github/agents` folder.
+
+The agent file describes the steps above: extract the title and TL;DR, check the spoken script, generate one clip with the same model and voice, verify it with Whisper, render the post, and confirm the player appears once. It also says what not to do: don't edit the article for pronunciation, don't regenerate other posts' clips, don't switch to an online TTS service, and don't commit anything without asking.
+
+Now a new post needs one request, such as "add the TL;DR audio for `copilot-fusion`," rather than me remembering the scripts and checks. It still runs on my Mac with the local model, and I still listen to anything the verifier flags. The [Lua filter](https://github.com/Polkas/polkas.github.io/blob/master/tldr-audio.lua) picks up the new `tldr.mp3` automatically.
