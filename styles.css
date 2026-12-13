@@ -68,3 +68,21 @@
     padding: 5px 0;
   }
 }
+/* Audio summary above the TL;DR */
+.tldr-audio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.tldr-audio-label {
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.tldr-audio audio {
+  height: 2.25rem;
+  max-width: 100%;
+}

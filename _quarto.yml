@@ -4,6 +4,7 @@ project:
     - /posts/webr/webr-serviceworker.js
     - /posts/webr/webr-worker.js
     - /logo.svg
+    - posts/*/tldr.mp3
 
 website:
   title: "Agile Data Science"

@@ -6,3 +6,7 @@ freeze: false
 
 # Enable banner style title blocks
 title-block-banner: true
+
+# Audio player above the TL;DR when the post folder has tldr.mp3
+filters:
+  - ../tldr-audio.lua
