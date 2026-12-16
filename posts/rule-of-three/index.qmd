@@ -8,21 +8,7 @@ image: main.png
 image-alt: "3/n in black on a white background."
 filters:
   - webr
-format:
-  html:
-    webr:
-      packages:
-        - gt
-      autoload-packages: false
 ---
-
-```{=html}
-<style>
-.qwebr-output-code-stdout .gt_table {
-  white-space: normal;
-}
-</style>
-```
 
 ## TL;DR
 
@@ -55,297 +41,167 @@ Why not use the roughly 1,500 patients E1 anticipates in the overall safety data
 ::: {.callout-note}
 ## Technical details from here
 
-The next sections show [where the 3 comes from](#where-does-the-3-come-from), [how to calculate the exact limit in R](#the-exact-upper-limit-why-take-a-root), and [when the shortcut doesn't apply](#when-the-rule-does-not-apply).
+The next sections show [where the 3 comes from](#where-does-the-3-come-from), [how to calculate the exact limit in R](#one-sided-and-two-sided-limits), and [when the shortcut doesn't apply](#when-the-rule-does-not-apply).
 :::
-
-## Zero Events Are Not Zero Risk
-
-Imagine testing 14 independent components and finding no failures. The observed failure proportion is $0/14 = 0$. That is the **sample estimate**, but another component could still fail. How surprising is this result under different possible failure probabilities?
-
-If each component has failure probability $p$, its probability of *not* failing is $1-p$. For $n$ independent components with the same $p$, the probability of seeing no failures at all is:
-
-$$
-P(X=0 \mid p) = (1-p)^n.
-$$
-
-For these fictional components, zero failures in 14 tests has probability about **65.3%** if $p=3\%$, but only **0.68%** if $p=30\%$. The observation is much harder to reconcile with the second assumption, but it does not make either probability logically impossible. These are probabilities of the data *given* a proposed $p$, not probabilities that the proposed values of $p$ are true.
-
-This cell compares the exact calculation with simulated repetitions of the 14-component experiment.
-
-```{webr-r}
-#| output: asis
-#| out-width: "100%"
-set.seed(20261125)
-n <- 14L
-candidate_p <- c(0.03, 0.30)
-simulations <- 10000L
-
-simulated_zero <- vapply(
-    candidate_p,
-    function(p) mean(rbinom(simulations, size = n, prob = p) == 0L),
-    numeric(1)
-)
-
-comparison <- data.frame(
-    `Assumed failure (%)` = 100 * candidate_p,
-    `Exact zero (%)` = 100 * (1 - candidate_p)^n,
-    `Simulated zero (%)` = 100 * simulated_zero,
-    check.names = FALSE
-)
-
-table <- gt::gt(comparison) |>
-    gt::tab_header(title = "Probability of zero failures in 14 trials") |>
-    gt::fmt_number(columns = everything(), decimals = 2) |>
-    gt::tab_options(table.width = gt::pct(100))
-cat(gsub(
-    "> +<",
-    "><",
-    gsub("\n", " ", gt::as_raw_html(table, inline_css = FALSE))
-))
-```
-
-Changing the seed changes the simulation; it does not change the exact probabilities. The plot below shows the same idea for a range of assumed probabilities. With the default settings, its horizontal line marks a 5% chance of seeing zero events, and the vertical line marks the corresponding upper limit.
-
-## Why Not Just Report a Zero-to-Zero Interval?
-
-One familiar approximate interval for a proportion is the **Wald interval**:
-
-$$
-\widehat p \pm 1.96\sqrt{\frac{\widehat p(1-\widehat p)}{n}}.
-$$
-
-When $\widehat p=0$, this formula produces $[0,0]$. That is a failure of the normal approximation at the boundary, not evidence that the underlying probability is known to be zero. A zero count still leaves uncertainty; use a suitable binomial interval instead. The rule of three is a quick upper-bound approximation, not a way to repair the Wald formula.
 
 ## The Exact Upper Limit: Why Take a Root?
 
-Suppose we choose a **95% one-sided confidence level**. This choice leaves a tail probability of $1-0.95=0.05$. It does **not** assume that the event probability $p$ is 5%.
+Suppose 14 independent components are tested and none fails. If each has failure probability $p$, the chance of seeing no failures in $n$ tests is $(1-p)^n$. With 14 tests, zero failures is fairly likely if $p=3\%$ (about 65%), but rare if $p=30\%$ (less than 1%).
 
-At the upper limit, an event probability large enough to give a 5% chance of seeing zero events satisfies:
-
-$$
-(1-p)^n = 0.05.
-$$
-
-Taking the $n$th root of both sides and solving for $p$ gives:
+The **one-sided 95% upper limit** is the value of $p$ that makes a zero count a 5% outcome. Take the $n$th root and solve for $p$:
 
 $$
-\begin{aligned}
-1-p &= 0.05^{1/n},\\
-p_{\text{upper}} &= 1 - 0.05^{1/n}.
-\end{aligned}
+(1-p)^n = 0.05 \quad\Longrightarrow\quad p_U = 1 - 0.05^{1/n}.
 $$
 
-The exponent becomes $1/n$ because it is an **$n$th root**. For 14 trials the limit is about **19.26%**. For 1,002 trials it is about **0.2985%**. If the true event probability were exactly the limit, the model would assign a 5% chance to observing zero events; higher values of $p$ make zero events still less likely.
-
-This is the zero-count case of the exact **Clopper–Pearson** binomial upper limit. "Exact" here means it uses the binomial distribution rather than a normal approximation; because counts are discrete, its repeated-sampling coverage is at least the stated level and may be higher.
-
-### What Does 95% Confidence Mean?
-
-Imagine repeating the study many times with the same true $p$, and calculating an exact one-sided upper limit for **each** observed event count. Under the binomial model, that procedure produces limits covering the fixed $p$ at least 95% of the time. The root formula above applies specifically when the observed count is zero.
-
-The confidence level is a property of the **procedure**, not a 95% probability that this particular fixed $p$ is below the limit. A probability statement about $p$ itself would require a Bayesian model, including a prior distribution.
+For 14 tests, that gives **19.26%**. Higher failure probabilities make a zero count even less likely. If we repeated the study and calculated an exact binomial upper limit for each observed count, the procedure would cover the true $p$ at least 95% of the time in the long run. That's not the same as a 95% probability that $p$ is below this particular limit.
 
 ## Where Does the 3 Come From?
 
-The root is the direct route to the exact number. Logarithms explain the shortcut:
+Taking logs gives $n\ln(1-p)=\ln(0.05)$. When $p$ is small, $\ln(1-p)\approx -p$, so:
 
 $$
-n\ln(1-p) = \ln(0.05) \approx -2.996.
+p_U \approx \frac{-\ln(0.05)}{n} \approx \frac{3}{n}.
 $$
 
-For a small $p$, $\ln(1-p)$ is approximately $-p$. More precisely, $\ln(1-p) = -p - p^2/2 - \cdots$, so the extra terms are small when $p$ is small. **Replacing the expression $\ln(1-p)$ with its approximation $-p$** gives:
-
-$$
-\begin{aligned}
--np &\approx -2.996,\\
-p_{\text{upper}} &\approx \frac{2.996}{n} \approx \frac{3}{n}.
-\end{aligned}
-$$
-
-So the agreement is not luck: **$3$ is the rounded value of $-\ln(0.05)$**. The rule is especially handy for a quick estimate without a calculator. It becomes a better approximation as $n$ increases and the relevant upper limit becomes small.
+The 3 comes from rounding $-\ln(0.05)\approx 2.996$. For another confidence level, replace $0.05$ in both formulas with one minus that level. At 90% confidence the multiplier is about 2.30; at 99% it's about 4.61. Use the exact limit when the sample is small: $3/n$ can even exceed 100% when $n<3$.
 
 ## One-Sided and Two-Sided Limits
 
-For zero events in 14 trials, the three relevant upper limits are:
+```{=html}
+<style>
+#zero-failure-batches {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 0.2rem;
+  max-width: 24rem;
+}
+#zero-failure-batches span {
+  aspect-ratio: 1;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.2rem;
+  background-color: var(--bs-body-bg);
+}
+#zero-failure-batches .zero-failures {
+  background-color: #16809a;
+  border-color: #16809a;
+}
+#zero-failure-explorer .alert {
+  color: #16191d;
+}
+</style>
+<div id="zero-failure-explorer" class="border rounded bg-body-tertiary p-3 my-3" hidden>
+  <p class="fs-5 fw-bold mb-1">How surprising is zero?</p>
+  <p id="zero-failure-hint">You tested 14 components and none failed. Try a possible failure risk for each component. If that risk were real, how often would you see another batch with no failures?</p>
+  <label for="zero-failure-risk" class="form-label fw-bold">Assumed failure risk per trial</label>
+  <span id="zero-failure-risk-value" class="float-end fw-bold" aria-hidden="true"></span>
+  <input id="zero-failure-risk" class="form-range" type="range"
+         min="0" max="100" step="0.1" value="21" aria-describedby="zero-failure-hint">
+  <div class="d-flex flex-wrap gap-2 my-2" role="group" aria-label="Example failure risks">
+    <button type="button" class="btn btn-sm btn-outline-primary" data-risk="3">Try 3%</button>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-risk="21">Try 21%</button>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-risk="30">Try 30%</button>
+  </div>
+  <div aria-live="polite">
+    <p class="mt-3 mb-2">Chance of zero failures in a batch: <strong id="zero-failure-chance"></strong></p>
+    <div id="zero-failure-batches" aria-hidden="true"></div>
+    <p class="small mt-1">Imagine 100 batches of 14 trials. About <strong id="zero-failure-count"></strong> would have no failures (blue tiles, rounded to the nearest batch).</p>
+    <div class="row g-2">
+      <div class="col-sm-6">
+        <div class="alert h-100 mb-0 p-2" data-tail="0.05">
+          <strong>One-sided 95%</strong>
+          <div class="small">Calls zero too rare below a 5% chance.</div>
+          <div class="fw-bold" data-verdict></div>
+        </div>
+      </div>
+      <div class="col-sm-6">
+        <div class="alert h-100 mb-0 p-2" data-tail="0.025">
+          <strong>Two-sided 95%</strong>
+          <div class="small">Calls zero too rare below a 2.5% chance.</div>
+          <div class="fw-bold" data-verdict></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="small mt-3 mb-0"><strong>Why two answers?</strong> The one-sided method asks only how high the risk could be. The two-sided method also sets a lower limit, so it uses a smaller cutoff at this end. Neither verdict says the components are safe.</p>
+</div>
+<script>
+(() => {
+    const app = document.getElementById("zero-failure-explorer");
+    const slider = app.querySelector("input");
+    const risk = app.querySelector("#zero-failure-risk-value");
+    const chance = app.querySelector("#zero-failure-chance");
+    const count = app.querySelector("#zero-failure-count");
+    const grid = app.querySelector("#zero-failure-batches");
+    const tiles = Array.from({ length: 100 }, () => document.createElement("span"));
+    const trials = 14;
+    const percent = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 2 });
+    const comparisons = Array.from(app.querySelectorAll("[data-tail]"), (element) => ({
+        element,
+        verdict: element.querySelector("[data-verdict]"),
+        upper: 1 - Number(element.dataset.tail) ** (1 / trials)
+    }));
+    grid.append(...tiles);
 
-- The **rule of three** gives $3/14 \approx 21.43\%$, an approximation to a one-sided 95% upper limit.
-- The **exact one-sided** 95% upper interval is $[0,\;19.26\%]$, where the upper limit is $1-0.05^{1/14}$.
-- The **exact equal-tailed two-sided** 95% interval is $[0,\;23.16\%]$, where the upper endpoint is $1-0.025^{1/14}$.
+    function update() {
+        const p = slider.valueAsNumber / 100;
+        const zero = (1 - p) ** trials;
+        const zeroBatches = Math.round(zero * tiles.length);
+        risk.textContent = percent.format(p);
+        slider.setAttribute("aria-valuetext", risk.textContent);
+        chance.textContent = zero > 0 && zero < 0.0001 ? "less than 0.01%" : percent.format(zero);
+        count.textContent = zeroBatches;
+        tiles.forEach((tile, index) => tile.classList.toggle("zero-failures", index < zeroBatches));
+        for (const { element, verdict, upper } of comparisons) {
+            const tooRare = p > upper;
+            element.classList.toggle("alert-warning", tooRare);
+            element.classList.toggle("alert-info", !tooRare);
+            verdict.textContent = tooRare ? "Too rare: this risk is above the limit." : "This risk stays in the interval.";
+        }
+    }
 
-An equal-tailed two-sided interval is still defined when there are zero events. Its lower endpoint is 0, while the upper endpoint uses 2.5% in the upper tail. Because counts are discrete, its actual coverage can be higher than 95%.
-
-### How the Tail Probability Is Allocated
-
-A 95% interval allows a 5% error rate, $\alpha = 0.05$. A one-sided upper limit puts the whole 5% above the estimate. An equal-tailed two-sided interval allows at most 2.5% for missing too low and at most 2.5% for missing too high. With $X$ events in $n$ trials, the exact Clopper–Pearson endpoints solve:
-
-::: {.table-responsive}
-
-| Interval | Lower endpoint $p_L$ | Upper endpoint $p_U$ |
-|---|---|---|
-| One-sided upper, $[0, p_U]$ | fixed at 0 | $P(X \le x \mid p_U) = \alpha = 0.05$ |
-| Two-sided, $[p_L, p_U]$ | $P(X \ge x \mid p_L) = \alpha/2 = 0.025$ | $P(X \le x \mid p_U) = \alpha/2 = 0.025$ |
-
-:::
-
-The upper equation is stricter in the two-sided case, so for $0 \le x < n$ its upper endpoint is higher. When $x = n$, every trial is an event and both upper limits equal 1. For example, with 10 events in 100 trials, the exact one-sided upper limit is 16.37%. The two-sided interval is 4.90% to 17.62%.
-
-With $x = 0$, the lower equation has no solution above zero, so $p_L = 0$. The upper equation becomes $(1-p_U)^n = 0.025$, so:
-
-$$
-p_U = 1 - 0.025^{1/n} \approx \frac{-\ln(0.025)}{n} \approx \frac{3.69}{n}.
-$$
-
-The zero-event analogue of the rule of three is therefore **approximately 3.69/n for the equal-tailed two-sided 95% interval**, compared with **approximately 3/n for the one-sided 95% upper limit**. Neither expression is the exact interval endpoint; each approximates a different exact binomial limit.
-
-::: {.callout-warning}
-## Clopper–Pearson does not switch to 3/n at zero
-
-The standard Clopper–Pearson interval, which is what `binom.test()` uses, keeps $\alpha/2$ in the upper tail when $x=0$. That is why it reports 23.16%, not 19.26%, for 0 events in 14 trials.
-
-Some authors suggest using the full $\alpha$ at the boundary, so the upper limit is $1-0.05^{1/n}$ when $x=0$ and the lower limit is $0.05^{1/n}$ when $x=n$. That interval is shorter, but it is a different procedure. It no longer guarantees 95% coverage: with $n=100$, its coverage drops to about **94.0%** for some values of $p$. The standard equal-tailed interval stays at or above 95% for every $p$.
-:::
-
-Interval coverage is a property of the whole procedure over all possible counts, not of the one interval for $x=0$. For values of $p$ close to zero, the equal-tailed interval's actual coverage is well above 95%: with $n=100$ and $p=0.0001$, it is about 99%. That conservatism is the price of a guarantee that holds across every $p$.
-
-So report the one-sided limit when the question is only "how high could the rate be?", and the equal-tailed two-sided interval when you need a general-purpose interval. Do not label $3/n$ as a two-sided interval.
-
-[Steve Simon's example](https://web.archive.org/web/20220818155856/http://www.pmean.com/01/zeroevents.html) uses zero events among 14 patients. His exact two-sided upper limit of **23.16%** matches R's `binom.test(0, 14)`. The approximation $3.69/14$ gives **26.36%**, about 3.2 percentage points higher. At $n=1002$, the approximation and exact limit are much closer: **0.3683%** versus **0.3675%**.
-
-R's [`binom.test()`](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/binom.test.html) provides both exact versions. Here `alternative = "less"` returns a one-sided upper confidence limit; the default `"two.sided"` returns a two-sided interval.
-
-```{webr-r}
-#| output: asis
-#| out-width: "100%"
-sample_sizes <- c(14L, 1002L)
-
-one_sided <- vapply(
-    sample_sizes,
-    function(n) binom.test(0L, n, alternative = "less")$conf.int[2],
-    numeric(1)
-)
-two_sided <- vapply(
-    sample_sizes,
-    function(n) binom.test(0L, n, alternative = "two.sided")$conf.int[2],
-    numeric(1)
-)
-
-comparison <- data.frame(
-    Trials = sample_sizes,
-    `Rule of three` = 100 * 3 / sample_sizes,
-    `Exact one-sided` = 100 * one_sided,
-    `Exact two-sided` = 100 * two_sided,
-    check.names = FALSE
-)
-
-table <- gt::gt(comparison) |>
-    gt::tab_header(title = "95% upper limits after zero events (%)") |>
-    gt::fmt_number(
-        columns = c("Rule of three", "Exact one-sided", "Exact two-sided"),
-        decimals = 4
-    ) |>
-    gt::tab_options(table.width = gt::pct(100))
-cat(gsub(
-    "> +<",
-    "><",
-    gsub("\n", " ", gt::as_raw_html(table, inline_css = FALSE))
-))
+    slider.addEventListener("input", update);
+    for (const button of app.querySelectorAll("[data-risk]")) {
+        button.addEventListener("click", () => {
+            slider.value = button.dataset.risk;
+            update();
+        });
+    }
+    update();
+    app.hidden = false;
+})();
+</script>
 ```
 
-For small samples, use the exact calculation rather than relying on the shortcut. In particular, $3/n$ can exceed 1 when $n<3$, which cannot be a probability; at $n=3$ it gives the uninformative bound of 100%.
+For zero failures in 14 trials, $3/14$ gives **21.43%**. That approximates the one-sided limit of **19.26%**, not the upper end of the exact two-sided 95% interval, **[0%, 23.16%]**. The two-sided Clopper–Pearson interval uses 2.5% rather than 5% to compute the upper endpoint, so it substitutes $0.025$ for $0.05$ in the root formula. Steve Simon's example in the sources gives the same two-sided result for zero events in 14 patients. The usual normal-approximation (Wald) interval instead collapses to $[0,0]$ at zero events. That's a failure of the approximation, not evidence of zero risk.
 
-## What If One or More Events Occur?
-
-The rule of three is for **zero** events. If $x \geq 1$ events occur in $n$ trials, the observed proportion is $x/n$, but the uncertainty around that estimate still matters. Use a binomial interval based on the observed count. The exact Clopper–Pearson method works for any count from 0 to $n$, including the boundaries.
-
-For example, suppose **one failure occurs in 100 independent, comparable trials**. The observed failure proportion is 1%, but the exact 95% two-sided interval is approximately **0.025% to 5.446%**. If the question only calls for an upper bound, the exact 95% one-sided upper limit is approximately **4.656%**. Do not use $3/100 = 3\%$ here: it is the zero-event shortcut, not a bound for one observed failure.
-
-Try changing `events` or `trials` below. Use whole numbers with `trials` at least 1 and `events` between 0 and `trials`. The same two calls work for zero events too:
+In R, `binom.test()` returns the two-sided interval by default; `alternative = "less"` gives the one-sided upper limit. Try changing the inputs to **1 failure in 100 trials**. The exact one-sided upper limit is **4.66%**, not 3%: the shortcut does not apply once a failure occurs.
 
 ```{webr-r}
-#| output: asis
-#| out-width: "100%"
-events <- 1L
-trials <- 100L
+events <- 0L
+trials <- 14L
 
-two_sided <- binom.test(events, trials, alternative = "two.sided")$conf.int
-one_sided <- binom.test(events, trials, alternative = "less")$conf.int
-
-intervals <- data.frame(
-    Interval = c("95% two-sided", "95% one-sided upper"),
-    `Lower (%)` = 100 * c(two_sided[1], one_sided[1]),
-    `Upper (%)` = 100 * c(two_sided[2], one_sided[2]),
-    check.names = FALSE
+limits <- rbind(
+    "One-sided upper" = binom.test(
+        events,
+        trials,
+        alternative = "less"
+    )$conf.int,
+    "Two-sided" = binom.test(events, trials)$conf.int
 )
-
-table <- gt::gt(intervals) |>
-    gt::tab_header(
-        title = sprintf("Events: %d of %d trials", events, trials),
-        subtitle = sprintf("Observed proportion: %.2f%%", 100 * events / trials)
-    ) |>
-    gt::fmt_number(columns = c("Lower (%)", "Upper (%)"), decimals = 3) |>
-    gt::tab_options(table.width = gt::pct(100))
-cat(gsub(
-    "> +<",
-    "><",
-    gsub("\n", " ", gt::as_raw_html(table, inline_css = FALSE))
-))
-```
-
-The one-sided result starts at 0 because it reports only an upper limit; that does not make it the same as the two-sided interval. If you need a one-sided **lower** limit instead, use `alternative = "greater"`. All of these calculations still rely on the binomial assumptions described below; for clustered observations or unequal exposure times, another model may be needed.
-
-## The Confidence Level Changes the Multiplier
-
-The number 3 belongs to the **95% one-sided** case. For a chosen confidence level $1-\alpha$, the zero-event exact upper limit and its small-probability approximation are:
-
-$$
-\begin{aligned}
-p_{\text{upper}} &= 1-\alpha^{1/n},\\
-p_{\text{upper}} &\approx \frac{-\ln(\alpha)}{n}.
-\end{aligned}
-$$
-
-For example, the multiplier is approximately 2.303 at 90%, 2.996 at 95%, and 4.605 at 99%. A higher confidence level gives a higher upper limit for the same data. Try changing `n` in this cell:
-
-```{webr-r}
-#| output: asis
-#| out-width: "100%"
-n <- 1002L
-confidence <- c(0.90, 0.95, 0.99)
-alpha <- 1 - confidence
-
-limits <- data.frame(
-    Level = confidence,
-    Multiplier = -log(alpha),
-    `Approx. (%)` = 100 * -log(alpha) / n,
-    `Exact (%)` = 100 * (1 - alpha^(1 / n)),
-    check.names = FALSE
-)
-
-table <- gt::gt(limits) |>
-    gt::tab_header(
-        title = sprintf("One-sided upper limits: zero events in %d trials", n)
-    ) |>
-    gt::fmt_percent(columns = "Level", decimals = 0) |>
-    gt::fmt_number(columns = "Multiplier", decimals = 3) |>
-    gt::fmt_number(columns = c("Approx. (%)", "Exact (%)"), decimals = 4) |>
-    gt::tab_options(table.width = gt::pct(100))
-cat(gsub(
-    "> +<",
-    "><",
-    gsub("\n", " ", gt::as_raw_html(table, inline_css = FALSE))
-))
+colnames(limits) <- c("Lower (%)", "Upper (%)")
+round(100 * limits, 2)
 ```
 
 ## When the Rule Does Not Apply
 
-Before reporting a bound, check what the denominator and event actually mean:
+The shortcut needs a fixed sample size, independent observations with a common event probability, and reliable event detection. Check three things before reporting a bound:
 
-- **Independent, comparable trials:** the binomial model assumes independent observations with a common event probability. Repeated measurements from the same person, clustered patients, or packets from a few production batches can violate that assumption. A finite population sampled without replacement may require a different model.
-- **Representative sampling and detection:** the result only generalizes to a population reasonably represented by the sample. Define the event in advance and use a reliable way to detect it; missed events or incomplete follow-up do not count as evidence of absence.
-- **A fixed sample and zero events:** this derivation assumes a planned sample size and exactly zero detected events. If events occur, use a binomial method for the observed count; a design that stops or repeatedly checks results may need a different analysis.
-- **The right interpretation:** the bound concerns the event probability under the model; it does not guarantee any particular future outcome or establish that a product is safe. It is not a substitute for assessing consequences, exposure time, or study design.
+- **Were there any events?** Use the actual count in `binom.test()` if the binomial model still fits.
+- **Do the observations represent the same risk?** Repeated measurements on one patient, clustering, or unequal follow-up can require a different model. Don't generalize the bound to a population the sample doesn't represent.
+- **Was the sample size fixed and the event reliably observed?** Checking the data repeatedly to decide when to stop can change the analysis. Missing follow-up isn't evidence that no event occurred.
 
-In the [Kasa Romana lottery analysis](../aminos/index.qmd), the event was an observed coupon outside two arithmetic families. None appeared in 1,002 coupons, so $3/1002 \approx 0.3\%$ is a useful **conditional illustration**. The collection was not shown to be a representative independent sample of the production run, and an outside-family coupon would not necessarily be a winning coupon. The calculation does not establish lottery-wide winning odds.
+In the [Kasa Romana lottery analysis](../aminos/index.qmd), none of the 1,002 inspected coupons fell outside two arithmetic families. That illustrates the arithmetic ($3/1002\approx 0.3\%$), not the odds of winning. The collection wasn't established to be a representative, independent sample of the production run, and an outside-family coupon wasn't necessarily a winner.
 
 ## Takeaway
 
