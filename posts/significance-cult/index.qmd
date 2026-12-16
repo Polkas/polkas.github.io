@@ -267,7 +267,7 @@ With the published five cases, the probability that Vioxx carries a higher risk 
 
 A high probability of *some* increase doesn't mean the increase is large; that's what the second column is for.
 
-The larger VIGOR trial, with about 8,000 patients, also found more heart attacks on Vioxx, while Merck argued naproxen was protective ([Bombardier et al. 2000](https://doi.org/10.1056/NEJM200011233432103)). In 2005, the *New England Journal of Medicine* published an [expression of concern](https://doi.org/10.1056/NEJMe058314) about three Vioxx heart attacks omitted from the article; the authors said the events fell after the prespecified cutoff. VIGOR was statistically significant either way, so the dispute was about the size of the risk, not whether it crossed a significance threshold.
+The larger VIGOR trial, with about 8,000 patients, also found more heart attacks on Vioxx, while Merck argued naproxen was protective ([Bombardier et al. 2000](https://doi.org/10.1056/NEJM200011233432103)). In 2005, the *New England Journal of Medicine* published an [expression of concern](https://doi.org/10.1056/NEJMe058314) about three Vioxx heart attacks omitted from the article; the authors said the events fell after the prespecified cutoff. The comparison went from 17 vs 4 to 20 vs 4, raising the relative risk from about 4.25 to 5. Unlike ADVANTAGE's 5 vs 1, VIGOR was statistically significant either way: with more patients and more events, those three cases changed the estimated size of the risk but not the significance label. They were less decisive for that threshold, not irrelevant to the risk.
 
 ## What to take from it
 
