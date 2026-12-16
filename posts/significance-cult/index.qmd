@@ -1,15 +1,17 @@
 ---
 title: 'The Cult of Statistical Significance: Gosset, Fisher and the Vioxx Heart Attacks'
-description: "Ziliak and McCloskey argue that statistical significance is not scientific importance. Explore the Oomph vs Precision example and the Vioxx trials with two interactive examples."
+description: "Ziliak and McCloskey argue that statistical significance is not scientific importance. Explore the Oomph vs Precision example, the Vioxx trials, plus my own Bayesian take."
 author: "Maciej Nasinski"
 date: "2026-12-12"
 categories: [p-value, statistics]
 image: main.png
+filters:
+  - webr
 ---
 
-TL;DR: A p-value tells you how clearly an effect stands out from sampling noise. It does not tell you how large or how important the effect is. Stephen Ziliak and Deirdre McCloskey argue that many sciences treat "p < 0.05" as if it answered the second question. Their sharpest example is a drug: in a published Vioxx trial, five heart attacks against one was reported as "not significant", and the size of that difference was set aside.
+TL;DR: A p-value tells you how clearly an effect stands out from sampling noise. It does not tell you how large or how important the effect is. Stephen Ziliak and Deirdre McCloskey argue that many sciences treat "p < 0.05" as if it answered the second question. Their sharpest example is a drug: in a published Vioxx trial, five heart attacks against one were reported as "not significant", and the size of that difference was set aside.
 
-Thanks to my colleague Nils P. from Safety  Department for sharing the paper.
+Thanks to my colleague Nils P. from the Safety Department for sharing the paper.
 
 ## The paper
 
@@ -34,9 +36,9 @@ $$
 
 which gives $t = 20/10 = 2$ for Oomph and $t = 5/0.5 = 10$ for Precision. Precision has the far clearer signal. A reader who ranks results by $t$ or by p-value picks Precision.
 
-If the question is how much weight people might lose, the ranking by $t$ misses something important. One standard error on either side of the estimate gives 10 to 30 lb for Oomph and 4.5 to 5.5 lb for Precision. These ranges illustrate the difference in scale; they aren't predictions for individual participants.
+If the question is how much weight people might lose, the ranking by $t$ misses something important. The paper uses one standard error on either side of the estimate: 10 to 30 lb for Oomph and 4.5 to 5.5 lb for Precision. These ranges illustrate the difference in scale; they aren't predictions for individual participants. The explorer below shows the wider 95% intervals.
 
-The authors then make Oomph noisier: standard error 14 lb, so $t = 1.43$ and $p \approx 0.15$. Oomph is now "not statistically significant" and would fail the usual 5% rule. Its estimated weight loss is still 20 lb.
+The authors then make Oomph noisier: standard error 14 lb, so $t = 1.43$ and, with a two-sided normal approximation, $p \approx 0.15$. Oomph is now "not statistically significant" and would fail the usual 5% rule. Its estimated weight loss is still 20 lb.
 
 ```{=html}
 <style>
@@ -74,13 +76,14 @@ The authors then make Oomph noisier: standard error 14 lb, so $t = 1.43$ and $p 
   <label for="oomph-noise" class="form-label fw-bold">Oomph uncertainty (standard error)</label>
   <span id="oomph-noise-value" class="float-end" aria-hidden="true"></span>
   <input id="oomph-noise" class="form-range" type="range" min="5" max="20" value="10" aria-describedby="oomph-hint">
-  <p class="small mb-2">Dot: estimated weight loss. Line: approximate 95% interval. Dashed mark: zero. The two-sided p-values use a normal approximation.</p>
+  <p class="small mb-2">Dot: estimated weight loss. Line: approximate 95% interval. Dashed mark: zero. The p-values use a normal approximation.</p>
   <div class="border-start border-4 border-info ps-2 mb-3">
     <strong>Oomph: 20 lb</strong>
     <div class="interval-track" aria-hidden="true">
       <span class="interval-line bg-info"></span><span class="interval-point bg-info"></span>
     </div>
-    <div class="small mt-1" aria-live="polite" id="oomph-result"></div>
+    <div class="small mt-1" id="oomph-result"></div>
+    <div class="visually-hidden" aria-live="polite" id="oomph-status"></div>
   </div>
   <div class="border-start border-4 border-warning ps-2">
     <strong>Precision: 5 lb</strong>
@@ -96,6 +99,7 @@ The authors then make Oomph noisier: standard error 14 lb, so $t = 1.43$ and $p 
     const slider = app.querySelector("input");
     const noise = app.querySelector("#oomph-noise-value");
     const result = app.querySelector("#oomph-result");
+    const status = app.querySelector("#oomph-status");
     const [oomph, precision] = app.querySelectorAll(".interval-track");
     const position = (lb) => 100 * (lb + 20) / 80;
 
@@ -130,6 +134,7 @@ The authors then make Oomph noisier: standard error 14 lb, so $t = 1.43$ and $p 
 
     draw(precision, 5, 5 - 1.96 * 0.5, 5 + 1.96 * 0.5);
     slider.addEventListener("input", update);
+    slider.addEventListener("change", () => { status.textContent = result.textContent; });
     update();
     app.hidden = false;
 })();
@@ -140,9 +145,29 @@ At 14 lb of uncertainty, Oomph's interval crosses zero but still includes losses
 
 The authors call the habit of ranking results by precision alone the "sizeless stare". It is the same mistake as reading "not significant" as "no effect".
 
+### A Bayesian reading (my addition)
+
+Ziliak and McCloskey don't do this; it's my extension of their example. Instead of asking how surprising the data would be if the effect were zero, a Bayesian analysis asks for the probability that the effect exceeds a threshold, given the data and a prior. I return to this for the Vioxx trial below.
+
+Take the noisier Oomph (standard error 14 lb, the "not significant" one) and start with a flat prior: no initial preference for any effect size. The posterior, our belief after seeing the data, is then a bell curve centred on the estimate with the stated standard error:
+
+```{webr-r}
+estimate <- c(Oomph = 20, Precision = 5)
+se <- c(Oomph = 14, Precision = 0.5)
+
+round(100 * cbind(
+  "P(> 0 lb) %" = 1 - pnorm(0, estimate, se),
+  "P(> 5 lb) %" = 1 - pnorm(5, estimate, se)
+), 1)
+```
+
+Oomph has a 92% probability of some benefit and 86% of more than 5 lb. Precision is almost certain to beat zero, but 5 lb is its own estimate, so it has only a coin-flip chance of beating that.
+
+These numbers rest on the flat prior; a sceptical prior about large weight losses would pull Oomph's probabilities down.
+
 ## Gosset, Fisher and the 5% rule
 
-The $t$ test was invented by William Sealy Gosset (1876–1937), who published as "Student" because his employer, the Guinness brewery in Dublin, did not want competitors to know it used statistics. Gosset worked with small samples of barley and hops, and every experiment cost the brewery money. In a 1905 letter to Karl Pearson he wrote:
+The $t$ test was invented by William Sealy Gosset (1876–1937), who published as "Student" because his employer, the Guinness brewery in Dublin, did not want competitors to know it used statistics. Gosset worked with small samples of barley and hops, and every experiment cost the brewery money. In a 1905 letter to Karl Pearson, quoted in E. S. Pearson (1939), he wrote:
 
 > ...in such work as ours the degree of certainty to be aimed at must depend on the pecuniary advantage to be gained by following the result of the experiment, compared with the increased cost of the new method, if any, and the cost of each experiment.
 
@@ -160,7 +185,7 @@ Vioxx (rofecoxib) was a Merck painkiller, approved in the United States in 1999 
 
 This is the trial in Ziliak and McCloskey's paper. [Lisse et al. (2003)](https://pubmed.ncbi.nlm.nih.gov/14530224/) randomised 5,557 patients with osteoarthritis to Vioxx 25 mg daily or naproxen for 12 weeks. The primary endpoint was stopping treatment because of stomach side effects, and Vioxx did better there. On other adverse events the abstract reports that "no statistically significant difference was observed".
 
-According to newspaper reports (Alex Berenson, New York Times News Service, April 2005), the article described five heart attacks on Vioxx and one on naproxen, "a difference that did not reach statistical significance". The same reports said that three more Vioxx patients had heart attacks, including a 73-year-old woman who died, and that these were not counted in the published comparison. The lead author later said that Merck had written the report. Ziliak and McCloskey are careful here: "from what an outsider can infer" and "we do not know for sure". I keep that caution. The point for this post is the statistical one.
+According to newspaper reports (Alex Berenson, New York Times News Service, reprinted in the *Chicago Tribune*, 24 April 2005, cited by Ziliak and McCloskey), the article described five heart attacks on Vioxx and one on naproxen, "a difference that did not reach statistical significance". The same reports said that three more Vioxx patients had heart attacks, including a 73-year-old woman who died, and that these were not counted in the published comparison. The lead author later said that Merck had written the report. Ziliak and McCloskey are careful here: "from what an outsider can infer" and "we do not know for sure". I keep that caution. The point for this post is the statistical one.
 
 The article states that the Fisher exact test was used and that all tests were at $\alpha = 0.05$. The comparison below uses approximate arm sizes of 2,785 and 2,772 patients. The eight-case option illustrates what happens **if** the three additional reported cases are included; it is not a corrected trial analysis.
 
@@ -193,7 +218,7 @@ The article states that the Fisher exact test was used and that all tests were a
       </div>
     </div>
   </div>
-  <p class="small mt-3 mb-0">The p-value crosses the cutoff. The observed gap points in the same direction in both comparisons.</p>
+  <p class="small mt-3 mb-0">Switching scenarios moves the p-value across 0.05. The observed gap points in the same direction in both.</p>
 </div>
 <script>
 (() => {
@@ -220,20 +245,34 @@ The explorer uses two-sided Fisher exact p-values for the stated counts and arm 
 
 With five cases, $p \approx 0.22$ and the result is "not significant". With eight cases, $p \approx 0.04$ and it crosses the 5% line. Three more cases change the label, but the original result did not show that the risks were the same.
 
-The estimate tells the story more clearly than the p-value does. In both versions Vioxx has five to eight times the odds of a heart attack. The confidence intervals are very wide, roughly 0.6 to 235 and 1.1 to 354, because one naproxen case is almost no information about the naproxen rate. With five cases the honest reading is "a large increase is possible and the trial is too small to rule it out". The published reading was closer to "no difference". With eight cases the evidence is only slightly stronger, yet the conclusion flips. A binary rule turns a small change in data into a large change in the conclusion.
+The estimate is more informative than the p-value. In both versions Vioxx has five to eight times the odds of a heart attack. The confidence intervals are very wide, roughly 0.6 to 235 and 1.1 to 354, because one naproxen case is almost no information about the naproxen rate. With five cases the honest reading is "a large increase is possible and the trial is too small to rule it out". The published comparison said only that the difference was not statistically significant, which readers easily take as "no difference". With eight cases the evidence is stronger, but the estimate barely changes: both versions point to a large increase with a huge interval. The verdict, though, flips from "not significant" to "significant". A binary rule turns a modest change in data into an opposite conclusion.
 
-### VIGOR (New England Journal of Medicine, 2000)
+#### A Bayesian reading of the counts
 
-The better documented case is the larger VIGOR trial, about 8,000 patients with rheumatoid arthritis on Vioxx 50 mg or naproxen ([Bombardier et al. 2000](https://doi.org/10.1056/NEJM200011233432103)). VIGOR did report more heart attacks on Vioxx, a relative risk of about 4 to 5. Merck explained the gap as naproxen protecting the heart rather than Vioxx harming it.
+The same Bayesian approach (again my addition) works for the heart-attack counts. Give each arm's heart-attack risk a uniform Beta(1, 1) prior (every risk from 0 to 100% equally plausible beforehand), use the same approximate arm sizes, and draw from the two posteriors:
 
-In 2005 the journal's editors published an [expression of concern](https://doi.org/10.1056/NEJMe058314). Three heart attacks on Vioxx were not in the article, although at least two authors knew about them months before publication. With them, the relative risk rose from about 4.25 to about 5. The editors wrote that the omission led to the "misleading conclusion" that the risk differed between patient subgroups. The authors replied that the three events happened after the prespecified cutoff date for cardiovascular data.
+```{webr-r}
+set.seed(1)
+naproxen <- rbeta(1e6, 1 + 1, 1 + 2772 - 1)
 
-In VIGOR the result was significant either way. The dispute was about the size of the risk and about who was at risk. That is the question Ziliak and McCloskey want asked first.
+vioxx <- function(events) {
+  excess <- 1000 * (rbeta(1e6, 1 + events, 1 + 2785 - events) - naproxen)
+  c("P(higher risk) %" = mean(excess > 0), "P(> 1 per 1,000) %" = mean(excess > 1))
+}
+
+round(100 * rbind("5 vs 1" = vioxx(5), "8 vs 1" = vioxx(8)), 1)
+```
+
+With the published five cases, the probability that Vioxx carries a higher risk is about 94%, a long way from "no difference". With eight cases it is about 99%. The probability that Vioxx adds more than one heart attack per 1,000 patients over the 12 weeks is lower: 66% and 91%.
+
+A high probability of *some* increase doesn't mean the increase is large; that's what the second column is for.
+
+The larger VIGOR trial, with about 8,000 patients, also found more heart attacks on Vioxx, while Merck argued naproxen was protective ([Bombardier et al. 2000](https://doi.org/10.1056/NEJM200011233432103)). In 2005, the *New England Journal of Medicine* published an [expression of concern](https://doi.org/10.1056/NEJMe058314) about three Vioxx heart attacks omitted from the article; the authors said the events fell after the prespecified cutoff. VIGOR was statistically significant either way, so the dispute was about the size of the risk, not whether it crossed a significance threshold.
 
 ## What to take from it
 
 - **Report the size.** An odds ratio of 5 with a wide interval says more than "p = 0.22".
-- **"Not significant" is not "no effect".** It often means the study was too small to tell. In drug safety, harms are rare and trials are usually powered for benefit, not harm, so this matters most where the stakes are highest.
+- **"Not significant" is not "no effect".** It can mean the study was too small to tell; the interval shows whether important harms remain possible. In drug safety, harms are rare and trials are usually powered for benefit, not harm, so this matters most where the stakes are highest.
 - **Decide with losses in mind.** Gosset's question, what the decision costs and what it gains, applies to a brewery and to a drug label. A heart attack and an upset stomach are not equal outcomes.
 - **Be careful with one paper's rhetoric.** The paper is deliberately one-sided, and some of its critics, such as Spanos (2008) and Hoover and Siegler (2008), argue that it overstates how often researchers confuse significance with importance. The statistical point about Vioxx does not depend on that debate.
 
@@ -246,7 +285,10 @@ The [ASA statement on p-values](https://www.amstat.org/asa/files/pdfs/p-valuesta
 - Lisse, J. R. et al. (2003). [Gastrointestinal tolerability and effectiveness of rofecoxib versus naproxen in the treatment of osteoarthritis: a randomized, controlled trial](https://pubmed.ncbi.nlm.nih.gov/14530224/). *Annals of Internal Medicine*, 139, 539–546.
 - Bombardier, C. et al. (2000). [Comparison of upper gastrointestinal toxicity of rofecoxib and naproxen in patients with rheumatoid arthritis](https://doi.org/10.1056/NEJM200011233432103). *New England Journal of Medicine*, 343, 1520–1528.
 - Curfman, G. D., Morrissey, S. and Drazen, J. M. (2005). [Expression of concern: Bombardier et al.](https://doi.org/10.1056/NEJMe058314). *New England Journal of Medicine*, 353, 2813–2814.
-- Pearson, E. S. (1939). "Student" as statistician. *Biometrika*, 30, 210–250.
+- Pearson, E. S. (1939). "Student" as statistician. *Biometrika*, 30, 210–250. Source of the 1905 and 1937 Gosset letters quoted above.
+- Fisher, R. A. (1925). *Statistical Methods for Research Workers*. Edinburgh: Oliver & Boyd.
+- Fisher, R. A. (1956). *Statistical Methods and Scientific Inference*. Edinburgh: Oliver & Boyd.
+- Berenson, A. (2005). New York Times News Service report, *Chicago Tribune*, 24 April 2005, section 1, p. 14 (as cited by Ziliak and McCloskey 2009).
 - Wasserstein, R. L. and Lazar, N. A. (2016). [The ASA statement on p-values: context, process, and purpose](https://www.amstat.org/asa/files/pdfs/p-valuestatement.pdf). *The American Statistician*, 70, 129–133.
 - Spanos, A. (2008). [Review of Stephen T. Ziliak and Deirdre N. McCloskey's *The Cult of Statistical Significance*](https://doi.org/10.23941/ejpe.v1i1.12). *Erasmus Journal for Philosophy and Economics*, 1(1), 154–164.
 - Hoover, K. D. and Siegler, M. V. (2008). [Sound and fury: McCloskey and significance testing in economics](https://doi.org/10.1080/13501780801913298). *Journal of Economic Methodology*, 15(1), 1–37.
