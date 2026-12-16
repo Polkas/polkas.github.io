@@ -1,12 +1,10 @@
 ---
 title: 'The Cult of Statistical Significance: Gosset, Fisher and the Vioxx Heart Attacks'
-description: "Ziliak and McCloskey argue that statistical significance is not scientific importance. A walk through their Oomph vs Precision example, the Gosset–Fisher history and the Vioxx trials, with interactive R examples."
+description: "Ziliak and McCloskey argue that statistical significance is not scientific importance. Explore the Oomph vs Precision example and the Vioxx trials with two interactive examples."
 author: "Maciej Nasinski"
 date: "2026-12-12"
 categories: [p-value, statistics]
 image: main.png
-filters:
-  - webr
 ---
 
 TL;DR: A p-value tells you how clearly an effect stands out from sampling noise. It does not tell you how large or how important the effect is. Stephen Ziliak and Deirdre McCloskey argue that many sciences treat "p < 0.05" as if it answered the second question. Their sharpest example is a drug: in a published Vioxx trial, five heart attacks against one was reported as "not significant", and the size of that difference was set aside.
@@ -23,7 +21,7 @@ The authors say this mistake appears in 8 or 9 of every 10 articles in leading j
 
 ## Oomph vs Precision
 
-Your mother wants to lose weight and asks you to pick one of two diet pills. Price and side effects are the same.
+Imagine comparing two hypothetical weight-loss programs with the same cost and drawbacks. One has a larger estimated benefit; the other has a more precise estimate.
 
 - **Oomph**: average loss 20 lb, standard error 10 lb.
 - **Precision**: average loss 5 lb, standard error 0.5 lb.
@@ -36,43 +34,109 @@ $$
 
 which gives $t = 20/10 = 2$ for Oomph and $t = 5/0.5 = 10$ for Precision. Precision has the far clearer signal. A reader who ranks results by $t$ or by p-value picks Precision.
 
-Your mother does not care about the clarity of the signal. She cares about the pounds. Taking one standard error either side, Oomph gives 10 to 30 lb and Precision gives 4.5 to 5.5 lb. In this range Oomph is better in every case.
+If the question is how much weight people might lose, the ranking by $t$ misses something important. One standard error on either side of the estimate gives 10 to 30 lb for Oomph and 4.5 to 5.5 lb for Precision. These ranges illustrate the difference in scale; they aren't predictions for individual participants.
 
-The authors then make Oomph noisier: standard error 14 lb, so $t = 1.43$ and $p \approx 0.15$. Oomph is now "not statistically significant" and would fail the usual 5% rule. It is still the pill most likely to help.
+The authors then make Oomph noisier: standard error 14 lb, so $t = 1.43$ and $p \approx 0.15$. Oomph is now "not statistically significant" and would fail the usual 5% rule. Its estimated weight loss is still 20 lb.
 
-Change the numbers below and see how the $t$ ratio and the intervals respond. The intervals are 95% intervals ($\pm 1.96$ standard errors), which are wider than the $\pm 1$ standard error ranges the paper uses.
+```{=html}
+<style>
+#oomph-explorer .interval-track {
+  position: relative;
+  height: 1.4rem;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+#oomph-explorer .interval-track::before {
+  content: "";
+  position: absolute;
+  left: 25%;
+  inset-block: 0;
+  border-left: 2px dashed currentColor;
+}
+#oomph-explorer .interval-line,
+#oomph-explorer .interval-point {
+  position: absolute;
+  top: 50%;
+}
+#oomph-explorer .interval-line {
+  height: 0.3rem;
+  transform: translateY(-50%);
+}
+#oomph-explorer .interval-point {
+  width: 0.75rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+</style>
+<div id="oomph-explorer" class="border rounded p-3 my-3" hidden>
+  <p class="fs-5 fw-bold mb-1">Same effect, blurrier picture</p>
+  <p id="oomph-hint">Oomph's estimate stays at 20 lb. Turn up the uncertainty and watch the line widen until it reaches zero (no weight loss). Precision's estimate and interval stay put.</p>
+  <label for="oomph-noise" class="form-label fw-bold">Oomph uncertainty (standard error)</label>
+  <span id="oomph-noise-value" class="float-end" aria-hidden="true"></span>
+  <input id="oomph-noise" class="form-range" type="range" min="5" max="20" value="10" aria-describedby="oomph-hint">
+  <p class="small mb-2">Dot: estimated weight loss. Line: approximate 95% interval. Dashed mark: zero. The two-sided p-values use a normal approximation.</p>
+  <div class="border-start border-4 border-info ps-2 mb-3">
+    <strong>Oomph: 20 lb</strong>
+    <div class="interval-track" aria-hidden="true">
+      <span class="interval-line bg-info"></span><span class="interval-point bg-info"></span>
+    </div>
+    <div class="small mt-1" aria-live="polite" id="oomph-result"></div>
+  </div>
+  <div class="border-start border-4 border-warning ps-2">
+    <strong>Precision: 5 lb</strong>
+    <div class="interval-track" aria-hidden="true">
+      <span class="interval-line bg-warning"></span><span class="interval-point bg-warning"></span>
+    </div>
+    <div class="small mt-1">t = 10.00 · p &lt; 0.0001. Interval: 4.0 to 6.0 lb. The interval stays above zero.</div>
+  </div>
+</div>
+<script>
+(() => {
+    const app = document.getElementById("oomph-explorer");
+    const slider = app.querySelector("input");
+    const noise = app.querySelector("#oomph-noise-value");
+    const result = app.querySelector("#oomph-result");
+    const [oomph, precision] = app.querySelectorAll(".interval-track");
+    const position = (lb) => 100 * (lb + 20) / 80;
 
-```{webr-r}
-#| autorun: true
-pills <- data.frame(
-    pill = c("Oomph", "Oomph (noisier)", "Precision"),
-    effect = c(20, 20, 5),
-    se = c(10, 14, 0.5)
-)
-pills$t <- pills$effect / pills$se
-pills$p <- 2 * pnorm(-abs(pills$t))
-pills$lower95 <- pills$effect - 1.96 * pills$se
-pills$upper95 <- pills$effect + 1.96 * pills$se
-print(transform(pills, t = round(t, 2), p = signif(p, 2)), row.names = FALSE)
+    function normalTwoSidedP(t) {
+        // Abramowitz and Stegun 26.2.17: approximate the standard normal tail.
+        const z = Math.abs(t);
+        const x = 1 / (1 + 0.2316419 * z);
+        const tail = x * (0.319381530 + x * (-0.356563782 + x * (1.781477937 + x * (-1.821255978 + x * 1.330274429))));
+        return 2 * Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI) * tail;
+    }
 
-y <- rev(seq_len(nrow(pills)))
-par(mar = c(4, 8, 1, 1))
-plot(
-    pills$effect,
-    y,
-    xlim = range(0, pills$lower95, pills$upper95),
-    ylim = c(0.5, nrow(pills) + 0.5),
-    pch = 19,
-    yaxt = "n",
-    xlab = "Weight loss (lb)",
-    ylab = ""
-)
-segments(pills$lower95, y, pills$upper95, y, lwd = 2)
-axis(2, at = y, labels = pills$pill, las = 1, cex.axis = 0.8)
-abline(v = 0, lty = 2, col = "grey50")
+    function draw(track, estimate, lower, upper) {
+        const line = track.querySelector(".interval-line");
+        line.style.left = `${position(lower)}%`;
+        line.style.width = `${position(upper) - position(lower)}%`;
+        track.querySelector(".interval-point").style.left = `${position(estimate)}%`;
+    }
+
+    function update() {
+        const se = slider.valueAsNumber;
+        const t = 20 / se;
+        const p = normalTwoSidedP(t);
+        const pLabel = p < 0.0001 ? "p < 0.0001" : `p = ${p.toFixed(4)}`;
+        const lower = 20 - 1.96 * se;
+        const upper = 20 + 1.96 * se;
+        noise.textContent = `${se} lb`;
+        slider.setAttribute("aria-valuetext", noise.textContent);
+        draw(oomph, 20, lower, upper);
+        const verdict = lower <= 0 ? "The interval includes zero." : "The interval stays above zero.";
+        result.textContent = `t = ${t.toFixed(2)} · ${pLabel}. Interval: ${lower.toFixed(1)} to ${upper.toFixed(1)} lb. ${verdict}`;
+    }
+
+    draw(precision, 5, 5 - 1.96 * 0.5, 5 + 1.96 * 0.5);
+    slider.addEventListener("input", update);
+    update();
+    app.hidden = false;
+})();
+</script>
 ```
 
-The noisier Oomph is "not significant" because its effect is only 1.43 standard errors from zero, below the 1.96 cut-off. Its 95% interval therefore crosses zero, which is the same fact shown on the plot. The interval also includes losses of 40 lb and more. The interval is wide because the evidence is weaker, not because the pill does less. Which pill to choose depends on how much weight your mother wants to lose and on what a failure costs her. This is a decision with costs and benefits, and the p-value is only one input.
+At 14 lb of uncertainty, Oomph's interval crosses zero but still includes losses of 40 lb or more. The estimate hasn't shrunk; it's less precise. Deciding whether a program is worthwhile means weighing how large a benefit would matter against the costs and drawbacks. The p-value can't make that decision for you.
 
 The authors call the habit of ranking results by precision alone the "sizeless stare". It is the same mistake as reading "not significant" as "no effect".
 
@@ -98,48 +162,63 @@ This is the trial in Ziliak and McCloskey's paper. [Lisse et al. (2003)](https:/
 
 According to newspaper reports (Alex Berenson, New York Times News Service, April 2005), the article described five heart attacks on Vioxx and one on naproxen, "a difference that did not reach statistical significance". The same reports said that three more Vioxx patients had heart attacks, including a 73-year-old woman who died, and that these were not counted in the published comparison. The lead author later said that Merck had written the report. Ziliak and McCloskey are careful here: "from what an outsider can infer" and "we do not know for sure". I keep that caution. The point for this post is the statistical one.
 
-The article states that the Fisher exact test was used and that all tests were at $\alpha = 0.05$. With about 2,780 patients per arm:
+The article states that the Fisher exact test was used and that all tests were at $\alpha = 0.05$. The comparison below uses approximate arm sizes of 2,785 and 2,772 patients. The eight-case option illustrates what happens **if** the three additional reported cases are included; it is not a corrected trial analysis.
 
-```{webr-r}
-#| autorun: true
-compare_arms <- function(
-    events_vioxx,
-    events_naproxen,
-    n_vioxx = 2785,
-    n_naproxen = 2772
-) {
-    tab <- matrix(
-        c(
-            events_vioxx,
-            n_vioxx - events_vioxx,
-            events_naproxen,
-            n_naproxen - events_naproxen
-        ),
-        nrow = 2,
-        dimnames = list(c("event", "no event"), c("Vioxx", "naproxen"))
-    )
-    ft <- fisher.test(tab)
-    data.frame(
-        vioxx = events_vioxx,
-        naproxen = events_naproxen,
-        risk_vioxx_pct = round(100 * events_vioxx / n_vioxx, 3),
-        risk_naproxen_pct = round(100 * events_naproxen / n_naproxen, 3),
-        odds_ratio = round(unname(ft$estimate), 1),
-        ci_lower = round(ft$conf.int[1], 2),
-        ci_upper = round(ft$conf.int[2], 1),
-        p_value = round(ft$p.value, 3)
-    )
-}
+```{=html}
+<div id="vioxx-explorer" class="border rounded p-3 my-3" hidden>
+  <fieldset class="mb-3">
+    <legend class="fs-5 fw-bold">What changes if three more cases are counted?</legend>
+    <label class="d-flex align-items-baseline gap-2 mb-1">
+      <input class="flex-shrink-0" type="radio" name="vioxx-scenario" value="5" data-p="0.2185" checked>
+      <span>5 vs 1: counts described in the published comparison</span>
+    </label>
+    <label class="d-flex align-items-baseline gap-2">
+      <input class="flex-shrink-0" type="radio" name="vioxx-scenario" value="8" data-p="0.0389">
+      <span>8 vs 1: include the three additional reported cases</span>
+    </label>
+  </fieldset>
+  <div aria-live="polite">
+    <div class="row g-2">
+      <div class="col-sm-6">
+        <div class="border-start border-4 border-info ps-2 h-100">
+          <strong>Size of the observed gap</strong>
+          <div id="vioxx-gap"></div>
+        </div>
+      </div>
+      <div class="col-sm-6">
+        <div class="border-start border-4 border-warning ps-2 h-100">
+          <strong>Result by the 5% rule</strong>
+          <div id="vioxx-evidence"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="small mt-3 mb-0">The p-value crosses the cutoff. The observed gap points in the same direction in both comparisons.</p>
+</div>
+<script>
+(() => {
+    const app = document.getElementById("vioxx-explorer");
+    const gap = app.querySelector("#vioxx-gap");
+    const evidence = app.querySelector("#vioxx-evidence");
 
-rbind(
-    compare_arms(5, 1), # as published
-    compare_arms(8, 1) # with the three reported missing cases
-)
+    function update() {
+        const scenario = app.querySelector("input:checked");
+        const difference = 1000 * (Number(scenario.value) / 2785 - 1 / 2772);
+        const p = Number(scenario.dataset.p);
+        gap.textContent = `About ${difference.toFixed(1)} more heart attacks per 1,000 patients on Vioxx.`;
+        evidence.textContent = `p = ${p.toFixed(3)} (${p < 0.05 ? "below" : "above"} 0.05)`;
+    }
+
+    app.addEventListener("change", update);
+    update();
+    app.hidden = false;
+})();
+</script>
 ```
 
-The arm sizes are approximate, because the abstract gives only the total. Changing them by a few patients does not change the conclusion.
+The explorer uses two-sided Fisher exact p-values for the stated counts and arm sizes. The abstract gives only the total; changing the approximate arm sizes by a few patients does not change which side of 0.05 the results fall on.
 
-With five cases, $p \approx 0.22$ and the result is "not significant". With eight cases, $p \approx 0.04$ and it crosses the 5% line. Three patients move the result from "no difference" to "a finding".
+With five cases, $p \approx 0.22$ and the result is "not significant". With eight cases, $p \approx 0.04$ and it crosses the 5% line. Three more cases change the label, but the original result did not show that the risks were the same.
 
 The estimate tells the story more clearly than the p-value does. In both versions Vioxx has five to eight times the odds of a heart attack. The confidence intervals are very wide, roughly 0.6 to 235 and 1.1 to 354, because one naproxen case is almost no information about the naproxen rate. With five cases the honest reading is "a large increase is possible and the trial is too small to rule it out". The published reading was closer to "no difference". With eight cases the evidence is only slightly stronger, yet the conclusion flips. A binary rule turns a small change in data into a large change in the conclusion.
 
